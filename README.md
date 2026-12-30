@@ -48,6 +48,14 @@ The original [MBTools](https://create.roblox.com/store/asset/6724254977) was dev
 7. If you don't have the Rojo plugin installed in Roblox Studio, run `rojo plugin` to install it
 8. Create a new place in Roblox Studio & click the "Connect" button in the Rojo menu
 
+### Rebuilding the plugin as you edit
+
+1. Install [Rokit](https://github.com/rojo-rbx/rokit/releases/latest) (once)
+2. In Studio's settings, turn on reloading plugins when their file changes (once)
+3. Double-click `watch.bat`. It builds the plugin into Studio's local plugins folder as `MBEE.rbxmx`, and again each time you save a file in `src/`
+
+On other systems: `rokit install`, `wally install`, then `rojo build plugin.project.json --plugin MBEE.rbxmx --watch`
+
 ### Saving as a local plugin
 
 1. Right click the `MBEE` folder and in the `Save / Export` option select `Save as Local Plugin...`

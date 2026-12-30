@@ -1,0 +1,13 @@
+{
+  "name": "MBEE",
+  "tree": {
+    "$className": "Folder",
+    "MBEE": {
+      "$path": "src",
+      "Packages": {
+        "$className": "Folder",
+        "$path": "Packages"
+      }
+    }
+  }
+}
