@@ -20,6 +20,7 @@ local Children, peek = Fusion.Children, Fusion.peek
 
 type Result = {
     Specs: {GetPartSpecs.PartSpec},
+    Floating: number, -- How many groups of parts don't touch the rest
     Material: BasePart,
     Size: Vector3,
 }
@@ -137,7 +138,7 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
         local max_volume = Compilers:GetSelectedCompiler():GetMalleability(material.Name)
         if typeof(max_volume) ~= "number" then max_volume = math.huge end
 
-        local specs
+        local specs, floating
         local wanted_pieces = max_parts
         for _ = 1, MAX_TRIES do
             local smallest_side = MIN_SIDE / size
@@ -147,7 +148,7 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
                 pieces = source.GetPieces(shapes, wanted_pieces, smallest_side, pause)
                 pieces_of[key] = pieces
             end
-            specs = GetPartSpecs(pieces, SIDES[peek(side)], size, thickness, max_volume)
+            specs, floating = GetPartSpecs(pieces, SIDES[peek(side)], size, thickness, max_volume, pause)
             pause()
             if #specs <= max_parts then break end
             wanted_pieces = math.max(math.floor(wanted_pieces * max_parts / #specs * 0.95), 1)
@@ -160,6 +161,7 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
         local size_of_side = SIDES[peek(side)]:VectorToWorldSpace(Vector3.new(source.Size.x, source.Size.y, source.Size.z) * size)
         ShowResult({
             Specs = specs,
+            Floating = floating,
             Material = material,
             Size = Vector3.new(math.abs(size_of_side.X), math.abs(size_of_side.Y), math.abs(size_of_side.Z)),
         })
@@ -283,6 +285,26 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
                 TextSize = THEME.SMALL_TEXT_SIZE,
                 TextColor3 = COLORS.DimmedText,
                 FontFace = THEME.font_regular,
+            },
+            scope:New "TextLabel" {
+                Name = "Hint",
+                BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(CAPTION_X, CAPTION_Y),
+                Size = UDim2.new(1, -CAPTION_X * 2, 0, THEME.SMALL_TEXT_SIZE * 2 + 4),
+                Text = scope:Computed(function(use)
+                    local current = use(result)
+                    if not current or current.Floating == 0 then return "" end
+                    local count = current.Floating
+                    return `{count} {if count == 1 then "piece floats" else "pieces float"} beside the rest. More parts can fix that.`
+                end),
+                TextWrapped = true,
+                TextSize = THEME.SMALL_TEXT_SIZE,
+                TextColor3 = COLORS.MainContrast,
+                FontFace = THEME.font_regular,
+                TextStrokeColor3 = COLORS.ScrollBarBackground,
+                TextStrokeTransparency = 0.4,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextYAlignment = Enum.TextYAlignment.Top,
             },
             scope:New "Frame" {
                 Name = "Caption",

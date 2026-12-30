@@ -1,11 +1,14 @@
 -- Turns pieces into the exact place and size of parts
+local CloseGaps = require(script.Parent.CloseGaps)
 local Pieces = require(script.Parent.Pieces)
+local Touching = require(script.Parent.Touching)
 
 type Piece = Pieces.Piece
 
-export type PartSpec = { IsWedge: boolean, CFrame: CFrame, Size: Vector3 }
+export type PartSpec = Touching.PartSpec
 
 local SAME_DISTANCE = 0.02 -- Studs. Closer together than this counts as the same place.
+local MAX_MOVE = 0.03 -- How far something loose is moved to the rest at most, compared to the longest side
 
 local function ToVector3(v: vector): Vector3
     return Vector3.new(v.x, v.y, v.z)
@@ -90,9 +93,17 @@ local function RemoveDuplicates(specs: {PartSpec}): {PartSpec}
     return kept
 end
 
---- `size` is how long the longest side of the model becomes, and `thickness` is that of the plates, in studs
-return function(pieces: {Piece}, rotation: CFrame, size: number, thickness: number, max_volume: number): {PartSpec}
-    local specs = {}
+--- `size` is how long the longest side of the model becomes, and `thickness` is that of the plates, in studs.
+--- Also returns how many groups of parts don't touch the rest.
+return function(
+    pieces: {Piece},
+    rotation: CFrame,
+    size: number,
+    thickness: number,
+    max_volume: number,
+    pause: ()->()
+): ({PartSpec}, number)
+    local specs: {PartSpec} = {}
     for _, piece in pieces do
         local center = ToVector3(piece.Center) * size
         local width = if piece.Width then piece.Width * size else thickness
@@ -106,5 +117,6 @@ return function(pieces: {Piece}, rotation: CFrame, size: number, thickness: numb
             Size = Vector3.new(width, piece.Height * size, piece.Length * size),
         }, max_volume)
     end
-    return RemoveDuplicates(specs)
+    local floating = CloseGaps(specs, size * MAX_MOVE, pause)
+    return RemoveDuplicates(specs), floating
 end
