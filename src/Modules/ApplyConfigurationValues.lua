@@ -1,3 +1,4 @@
+local AllParts = require(script.Parent.AllParts)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local GetEnumNames = require(script.Parent.GetEnumNames)
 local ConfigValues_G = require(script.Parent.Parent.ConfigValues_G)
@@ -9,6 +10,63 @@ local ComponentAdjustmentFunctions = {
 		object.Transparency = if value then 0.5 else 0
 	end,
 }
+
+-- Puts back something that was deleted from a part, from the plugin's own copy of that part
+local function RestoreChild(Object: BasePart, class_name: string): any
+	local original = AllParts:GetPartsHash()[Object.Name].Instance
+	local child = original:FindFirstChildWhichIsA(class_name):Clone()
+	child.Parent = Object
+	return child
+end
+
+local function FindSignGui(Object: BasePart): any?
+	for _, child in Object:GetChildren() do
+		if child:IsA("SurfaceGui") and child:FindFirstChild("SignLabel") then
+			return child
+		end
+	end
+	return nil
+end
+
+-- Makes a sign look the way it is configured. It sets everything rather than only what
+-- changed, because the gui and decal may have been missing until now.
+local function UpdateSign(Object: BasePart)
+	local SignGui = FindSignGui(Object) or RestoreChild(Object, "SurfaceGui")
+	local SignDecal = Object:FindFirstChildWhichIsA("Decal") :: any or RestoreChild(Object, "Decal")
+	local SignLabel = SignGui.SignLabel
+
+	local function GetConfig(name: string): string?
+		local config = Object:FindFirstChild(name) :: any
+		-- Old model codes can turn text like "123" into a number
+		return if config then tostring(config.Value) else nil
+	end
+
+	local text = GetConfig("SignText")
+	if text then
+		local is_image = text:sub(1, 3) == "id:"
+		SignGui.Enabled = not is_image
+		if is_image then
+			SignDecal.Texture = "rbxassetid://" .. text:sub(4):gsub(" ", "")
+		else
+			SignDecal.Texture = ""
+			SignLabel.Text = text
+		end
+	end
+
+	local color = ExtractedUtil.StringToColor3_1(GetConfig("TextColor"))
+	if color then
+		SignLabel.TextColor3 = color
+	end
+
+	local font = GetConfig("TextFont")
+	if font then
+		for _, font_name in GetEnumNames(Enum.Font) do
+			if font:lower() == font_name:lower() then
+				SignLabel.Font = font_name
+			end
+		end
+	end
+end
 
 local ADJUST_OFF_COLOR = Color3.fromRGB(17, 17, 17)
 local AdjustmentFunctions = {
@@ -83,34 +141,14 @@ local AdjustmentFunctions = {
 	end,
 
 	Sign = function(Object, Index, Value)
-		local SignGui = Object:FindFirstChildWhichIsA("SurfaceGui")
-		if Index == "SignText" then
-			if 'id:' ~= Value:sub(1, 3) then
-				SignGui.SignLabel.Text = Value
-				Object:FindFirstChildWhichIsA('Decal').Texture = ''
-				SignGui.Enabled = true
-				return
-			end
-			SignGui.Enabled = false
-			Object:FindFirstChildWhichIsA('Decal').Texture = "rbxassetid://" .. string.gsub(Value:sub(4, #Value), ' ', '')
-			return
-		elseif Index == "TextColor" then
+		if Index == "TextColor" then
+			-- It is typed as 0-255, but has to be stored as 0-1
 			local Color = ExtractedUtil.StringToColor3_255(Value)
 			if Color then
-				-- TODO: This is a weird bug thing
-				-- because it needs to write the value in 0-1 range
-				-- but the GUI wants to have a nice fancy 0-255 range
 				Object:FindFirstChild("TextColor").Value = ExtractedUtil.Color3ToString_1(Color)
-				SignGui.SignLabel.TextColor3 = Color
 			end
-			return
-		elseif Index == "TextFont" then
-			for _, v in GetEnumNames(Enum.Font) do
-				if Value:lower() ~= v:lower() then continue end
-				SignGui.SignLabel.Font = v
-			end
-			return
 		end
+		UpdateSign(Object)
 	end,
 }
 

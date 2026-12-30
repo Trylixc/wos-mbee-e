@@ -1002,7 +1002,7 @@ local CONFIG_TYPE_TO_VALUE_TYPE = {
 local CONFIG_TYPE_GENERIC_DEFAULT_VALUE = {
 	["Vector3"] = "0, 0, 0",
 	["Vector2"] = "0, 0",
-	["Color3"] = "255, 255, 255",
+	["Color3"] = "1, 1, 1", -- Stored as 0-1, even though the GUI shows 0-255
 	["number"] = "0",
 	["Selection"] = "",
 }
@@ -1070,7 +1070,8 @@ local function CreateConfigElementsForInstance(
 
 			-- Edge case for sign's TextFont
 			if config_options.Kind == "Enum" then
-				return Enum[config_options.Enum][default_value.Name]
+				-- The name, because a StringValue can't hold the EnumItem itself
+				return default_value.Name
 			end
 
 			return config_options[(tonumber(default_value) or 0)+1]
@@ -1149,12 +1150,13 @@ local function CreateConfigElementsForInstance(
 
 			local toSync: {[string]: {any}}
 			local GENERATED_BOX
-			local function GenericTextBox(placeholder: string)
+			-- `text` is for when the config is shown in another way than it is stored
+			local function GenericTextBox(placeholder: string, text: string?)
 				local TextBox = UITemplates.UITemplatesCreateTextBox({
 					HolderSize = CONFIG_HOLDER_SIZE,
 					LabelText = config_name,
 					BoxPlaceholderText = placeholder or "Text [string]",
-					BoxText = config_instance.Value,
+					BoxText = text or config_instance.Value,
 				})
 
 				ExtractedUtil.BindToEventWithUndo(TextBox.Box:GetPropertyChangedSignal("Text"), "Configure", nil, function()
@@ -1189,11 +1191,15 @@ local function CreateConfigElementsForInstance(
 			-- Color3 needs special handling because its stored as 0-1 in the Value
 			-- but shown as 0-255 in GUI
 			elseif config_type == "Color3" then
-				local TextBox = GenericTextBox("0,0,0 [Color3]")
 				local color = ExtractedUtil.StringToColor3_1(config_instance.Value)
-				if color then
-					TextBox.Box.Text = ExtractedUtil.Color3ToString_255(color)
+				-- Nothing in 0-1 goes above 1, so this was wrongly stored as 0-255 (older versions did that)
+				if color and math.max(color.R, color.G, color.B) > 1 then
+					color = ExtractedUtil.StringToColor3_255(config_instance.Value)
+					ApplyConfigurationValues(nil, associated_base_part, config_instance, config_instance.Value)
 				end
+				-- Given to the box from the start. Setting it afterwards counts as an edit by the
+				-- user, which gives every selected part the color of the first one.
+				GenericTextBox("0,0,0 [Color3]", if color then ExtractedUtil.Color3ToString_255(color) else nil)
 
 			elseif config_type == "boolean" then
 				-- Booleans like SwitchValue
@@ -1422,17 +1428,30 @@ local UpdateFaceSelectionViewport;do
 	--- Maps Front/Back/etc to Universal/Weld/etc
 	local SelectionFaces = scope:Value({})
 
-	-- Update currently selected faces list
-	table.insert(scope, Selection.SelectionChanged:Connect(function()
-		if peek(selected_part) == nil then return end
+	--- Every part that a new surface gets applied to: the selected ones and all parts inside them
+	local function GetPartsToSurface(): {BasePart}
+		local parts = {}
+		for _, selected in Selection:Get() do
+			if selected:IsA("BasePart") then
+				table.insert(parts, selected)
+			end
+			for _, descendant in selected:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					table.insert(parts, descendant)
+				end
+			end
+		end
+		return parts
+	end
 
+	--- Read the faces of the same parts that get written to, so a mix always shows as one
+	local function UpdateSelectionFaces()
 		local faces = {}
-		local selected_parts = Selection:Get()
+		local parts = GetPartsToSurface()
 
 		for _, face_name in FACES do
-			for _, part in selected_parts do
-				if not part:IsA("BasePart") then continue end
-				local face_type = part[face_name .. "Surface"].Name
+			for _, part in parts do
+				local face_type = (part :: any)[face_name .. "Surface"].Name
 				if faces[face_name] and faces[face_name] ~= face_type then
 					faces[face_name] = "*"
 					break
@@ -1443,7 +1462,7 @@ local UpdateFaceSelectionViewport;do
 		end
 
 		SelectionFaces:set(faces)
-	end))
+	end
 
 	-- Face (Top/Left/etc) as string that is closest to the viewport frame camera
 	local closest_face = scope:Computed(function(use)
@@ -1490,16 +1509,8 @@ local UpdateFaceSelectionViewport;do
 		local current_face_name = peek(closest_face)
 
 		-- Apply new surface to every selected part's face
-		local function TryApplySurface(part: BasePart)
-			if part:IsA("BasePart") then
-				SetSurface(part, current_face_name, surface_type)
-			end
-		end
-		for _, instance in Selection:Get() do
-			TryApplySurface(instance)
-			for _, instance in instance:GetDescendants() do
-				TryApplySurface(instance)
-			end
+		for _, part in GetPartsToSurface() do
+			SetSurface(part, current_face_name, surface_type)
 		end
 
 		-- Update SelectionFaces value with the new surface type at the given face
@@ -1618,6 +1629,8 @@ local UpdateFaceSelectionViewport;do
 	UpdateFaceSelectionViewport = function()
 		for _, instance in Selection:Get() do
 			if instance:IsA("BasePart") then
+				-- First, so the faces of the last selection are never shown for this one
+				UpdateSelectionFaces()
 				selected_part:set(instance)
 				return
 			end

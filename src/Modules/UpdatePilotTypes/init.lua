@@ -58,6 +58,28 @@ local function UpdateHeaderInString(str: string)
     end
 end
 
+-- Empties the typechecking header, for code that is about to go into the game. The header is
+-- only of use in Studio, and it is reported to stop microcontrollers ingame since the WoS update
+-- of 2026-12-28 (issue 39 of the original repo, thecreare/wos-mbee).
+-- The tags stay, so the header can be filled in again after decompiling, and so do the line
+-- breaks, so the line numbers in errors ingame are still those in Studio.
+local function EmptyHeaderInString(str: string): string
+    for _, tag in {HEADER_TAG, table.unpack(LEGACY_HEADER_TAGS)} do
+        local _, open_end = str:find(tag, 1, true)
+        while open_end do
+            local close_start, close_end = str:find(tag, open_end + 1, true)
+            if not close_start then
+                break
+            end
+            local line_breaks = str:sub(open_end + 1, close_start - 1):gsub("[^\n]", "")
+            local before = str:sub(1, open_end) .. line_breaks .. tag
+            str = before .. str:sub(close_end + 1)
+            _, open_end = str:find(tag, #before + 1, true)
+        end
+    end
+    return str
+end
+
 local function GetHeaderFromFile(script: ModuleScript)
     local contents = script.Source
     local match = contents:match(HEAD .. ".-\n"):gsub(HEAD, ""):sub(1, -2)
@@ -69,6 +91,7 @@ local function GetHeaderFromFile(script: ModuleScript)
         `end`,
         `-- Version {script:GetAttribute(VERSION_ATTRIBUTE)}`,
         `-- Automatically generated header, provides typechecking. Disable "{PluginSettings.Info.InsertPilotTypeChecker.Name}" in advanced settings to remove.`,
+        `-- Compiling leaves this header out. If you copy the code into the game yourself, leave it out too, as it can stop the microcontroller.`,
         HEADER_TAG,
     }, "\n")
     cached_response = response
@@ -181,4 +204,5 @@ return {
     UpdatePilotTypesIfNotDoneThisSession = UpdatePilotTypesIfNotDoneThisSession,
     UpdatePilotTypes = UpdatePilotTypes,
     UpdateHeaderInString = UpdateHeaderInString,
+    EmptyHeaderInString = EmptyHeaderInString,
 }

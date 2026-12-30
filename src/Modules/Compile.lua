@@ -10,6 +10,7 @@ local Logger = require(script.Parent.Logger)
 local Fusion = require(script.Parent.Parent.Packages.fusion)
 local PluginSettings = require(script.Parent.PluginSettings)
 local PrettyFormatByteCount = require(script.Parent.PrettyFormatByteCount)
+local UpdatePilotTypes = require(script.Parent.UpdatePilotTypes)
 local CompileUploader = require(script.Parent.Uploader)
 local WosSelection = require(script.Parent.WosSelection)
 
@@ -102,6 +103,12 @@ return function()
 				local randId = generateRandId()
 				alreadyMadeIds[value] = randId
 				return randId
+			end,
+
+			-- Leave the typechecking header out of microcontroller code
+			function(key: string, value: any)
+				if key ~= "Code" or typeof(value) ~= "string" then return end
+				return UpdatePilotTypes.EmptyHeaderInString(value)
 			end,
 
 			-- Handle compat updates

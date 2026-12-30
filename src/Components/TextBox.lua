@@ -101,15 +101,18 @@ local function TextBox(
     } :: TextBox
 
 
-    local changing = false
+    -- Only text that the user puts in counts as a change, not text the plugin sets. The changed
+    -- signal can arrive after the plugin is done setting it, so compare the text itself.
+    local handled_text = Box.Text
     scope:Observer(props.Text):onChange(function()
-        changing = true
-        proxy_text_value:set(peek(props.Text))
-        changing = false
+        -- In this order, as the signal can also arrive during the set
+        handled_text = peek(props.Text)
+        proxy_text_value:set(handled_text)
     end)
     if props.onTextChange then       
         table.insert(scope, Box:GetPropertyChangedSignal("Text"):Connect(function()
-            if changing then return end
+            if Box.Text == handled_text then return end
+            handled_text = Box.Text
             props.onTextChange(Box.Text)
         end))
     end
