@@ -79,7 +79,7 @@ function ClassicDecompile(content)
 
 	for _, part in decompiled_parts do
 		part.Parent = container_model
-		ApplyColorCopy(part)
+		ApplyColorCopy.Apply(part)
 
 		-- Its color is in the code already. This would replace it with the color of its resource.
 		if part.Name == "Bin" then continue end

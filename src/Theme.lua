@@ -32,6 +32,7 @@ local DEFAULTS = {
     MainContrast = Color3.fromRGB(150, 200, 255), -- The accent color
     MalleabilityCheck = Color3.fromRGB(255, 0, 0),
     OverlapCheck = Color3.fromRGB(255, 255, 0),
+    DuplicateCheck = Color3.fromRGB(255, 0, 255),
 }
 
 -- Colors are saved per look, so ones picked for an older look don't end up in this one
@@ -97,6 +98,7 @@ Theme.COLORS = {} :: {
     MainContrast: C,
     MalleabilityCheck: C,
     OverlapCheck: C,
+    DuplicateCheck: C,
 }
 
 -- Load colors from plugin settings

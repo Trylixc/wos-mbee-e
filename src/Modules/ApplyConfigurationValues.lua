@@ -96,12 +96,13 @@ end
 local ADJUST_OFF_COLOR = Color3.fromRGB(17, 17, 17)
 local AdjustmentFunctions = {
 	Light = function(Object, Index, Value)
-		local light = Object:FindFirstChild("Light")
-		if not light then return end
 		if Index == "LightRange" then Index = "Range" end
-		pcall(function()
-			light[Index] = Value
-		end)
+		for _, light in Object:GetChildren() do
+			if not light:IsA("Light") then continue end
+			pcall(function()
+				light[Index] = Value
+			end)
+		end
 	end,
 
 	Polysilicon = function(Object, Index, Value)

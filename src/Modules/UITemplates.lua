@@ -42,24 +42,50 @@ local UIElements = {
     InsetButtons = {},
     ColoredObjects = {},
     FloatingLabels = {},
-    MalleabilityIndicators = {},
-    OverlapIndicators = {},
 } :: {[string]: {any}}
+
+--- Lets go of these elements and everything in them, before they are destroyed. Otherwise the lists would
+--- grow with every selection.
+function UITemplates.Forget(elements: {Instance})
+	local is_forgotten = {}
+	for _, element in elements do
+		is_forgotten[element] = true
+		for _, descendant in element:GetDescendants() do
+			is_forgotten[descendant] = true
+		end
+	end
+	if next(is_forgotten) == nil then return end
+
+	for element in is_forgotten do
+		local temporary = UIElements.Temporary[element]
+		if not temporary then continue end
+		for _, item in temporary do
+			if typeof(item) == "RBXScriptConnection" then
+				item:Disconnect()
+			else
+				pcall(task.cancel, item) -- What makes a long text scroll, which would go on forever
+			end
+		end
+		UIElements.Temporary[element] = nil
+	end
+
+	for name, list in UIElements do
+		if name == "Temporary" then continue end -- Not a list
+		local kept_count = 0
+		for i = 1, #list do
+			local element = list[i]
+			list[i] = nil
+			if is_forgotten[element] then continue end
+			kept_count += 1
+			list[kept_count] = element
+		end
+	end
+end
 
 function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 	if not UIs then
 		Logger.print("UPDATING UI COLORS...")
 		UIs = UIElements
-	end
-
-	for _, Object in (UIs.MalleabilityIndicators or {}) do
-		Object.Color3 = Colors.MalleabilityCheck
-		Object.SurfaceColor3 = Colors.MalleabilityCheck
-	end
-
-	for _, Object in (UIs.OverlapIndicators or {}) do
-		Object.Color3 = Colors.OverlapCheck
-		Object.SurfaceColor3 = Colors.OverlapCheck
 	end
 
 	for _, Object in (UIs.ColoredObjects or {}) do
@@ -84,6 +110,9 @@ function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 		if UIElements.Temporary[TextButton] then continue end
 
 		UIElements.Temporary[TextButton] = {}
+		TextButton.Destroying:Once(function()
+			UIElements.Temporary[TextButton] = nil
+		end)
 
 		UIElements.Temporary[TextButton]["MouseEnter"] = TextButton.MouseEnter:Connect(function()
 			TweenService:Create(TextButton, TweenInfo.new(0.05), { BackgroundColor3 = Colors.ButtonHover } ):Play()
@@ -493,6 +522,7 @@ function UITemplates.ConnectBoxToAutocomplete(Box : TextBox, List : table)
 end
 
 local TipBoxVisible = false
+--- Shows a list to pick from while the mouse is over `Gui`. The list can also be a function that returns it.
 function UITemplates.CreateTipBoxes(Gui, Table)
 	local Temporary = {}
 	local HoverGui, HoverList = false, false
@@ -541,7 +571,7 @@ function UITemplates.CreateTipBoxes(Gui, Table)
 		Temporary['Container'] = OptionsContainer; table.insert(Temporary, OptionsList)
 
 		local Count = 0
-		for _, v in Table do
+		for _, v in if type(Table) == "function" then Table() else Table do
 			local TipBox = Instance.new("TextButton")
 			TipBox.BorderSizePixel = 1
 			TipBox.Size = UDim2.new(1, 0, 0, Gui.AbsoluteSize.Y)

@@ -31,13 +31,13 @@ local children = {}
 local GAP = THEME.LIST_PADDING
 local SEARCH_HEIGHT = THEME.ROW_HEIGHT
 -- The list takes what height is left once the controls down to "Upload To" have theirs: three
--- headers, two buttons and five rows, with a gap after each of them and after the list. The
+-- headers, two buttons and six rows, with a gap after each of them and after the list. The
 -- controls for decompiling are below that, so you scroll to them.
 local CONTROLS_HEIGHT = THEME.WINDOW_PADDING_Y * 2
 	+ THEME.HEADER_HEIGHT * 3
 	+ THEME.BUTTON_HEIGHT * 2
-	+ THEME.ROW_HEIGHT * 5
-	+ GAP * 10
+	+ THEME.ROW_HEIGHT * 6
+	+ GAP * 11
 local MIN_LIST_HEIGHT = SEARCH_HEIGHT + THEME.SMALL_BUTTON_HEIGHT + GAP * 2 + 80 -- Room for four parts
 local function GetListHeight(): number
 	return math.max(Widgets.PrimaryWidget.AbsoluteSize.Y - CONTROLS_HEIGHT, MIN_LIST_HEIGHT)

@@ -106,6 +106,13 @@ local SettingInfo: {SparseSetting} = {
 		Default = true,
     },
     {
+        Key = "DuplicateToggle",
+        Name = "Duplicate Check",
+        Categories = {"main"},
+        Type = "boolean",
+        Default = true,
+    },
+    {
         Key = "TemplateMaterial",
         Name = "Template Material",
 		Categories = {"main"},

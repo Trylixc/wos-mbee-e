@@ -1,8 +1,6 @@
 local Selection = game:GetService("Selection")
 local ScriptEditorService = game:GetService("ScriptEditorService")
 
-local MalleabilityConnections = {}
-local Adornees = {}
 
 -- stupid stupid stupid...
 -- Apparently module scripts don't get the plugin global so I need to do this.
@@ -20,7 +18,9 @@ local repr = require(script.MBEPackages.repr)
 local ApplyColorCopy = require(script.Modules.ApplyColorCopy)
 local ApplyConfigurationValues = require(script.Modules.ApplyConfigurationValues)
 local Constants = require(script.Modules.Constants)
+local CreateThrottled = require(script.Modules.CreateThrottled)
 local GetEnumNames = require(script.Modules.GetEnumNames)
+local SelectionChecks = require(script.Modules.SelectionChecks)
 local UpdatePilotTypes = require(script.Modules.UpdatePilotTypes)
 local WosSelection = require(script.Modules.WosSelection)
 
@@ -116,153 +116,6 @@ local function CheckCompat(name: string): string?
 		end
 	end
 	return nil
-end
-
-local function CreateAdornee(subject, color, issue: string): SelectionBox?
-	if Adornees[subject] and Adornees[subject][issue] then return end
-	if not Adornees[subject] then Adornees[subject] = {} end
-	local box = Instance.new("SelectionBox")
-	box.Adornee = subject
-	box.Color3 = color
-	box.SurfaceColor3 = color
-	box.SurfaceTransparency = 0.8
-	box.LineThickness = 0.07
-	box.Name = issue .. "Box"
-	box.Archivable = false
-	box.Parent = subject
-	Adornees[subject][issue] = box
-	return box
-end
-
-local function CheckMalleability(Value)
-	if typeof(Value) == "table" then
-		for _, _Value in Value do
-			CheckMalleability(_Value)
-		end
-		return
-	end
-
-	if not (typeof(Value) == "Instance" and Value:IsA("BasePart")) then return end
-
-	local PartMalleability
-	local Compiler = CompilersModule:GetSelectedCompiler()
-	local temp_type_value_instance = Value:FindFirstChild("TempType") :: StringValue?
-	if temp_type_value_instance then
-		PartMalleability = Compiler:GetMalleability(tostring(temp_type_value_instance.Value or Value))
-	else
-		PartMalleability = Compiler:GetMalleability(tostring(Value))
-	end
-
-	if not PartMalleability then return end
-
-	if ExtractedUtil.CheckMalleabilityValue(Value, PartMalleability) then
-		if Adornees[Value] and Adornees[Value].M then
-			Adornees[Value].M:Destroy()
-			Adornees[Value].M = nil
-		end
-	else
-		local MalleabilityBox = CreateAdornee(Value, Colors.MalleabilityCheck, "M")
-		if MalleabilityBox then
-			table.insert(UIElements.MalleabilityIndicators, MalleabilityBox)
-		end
-	end
-end
-
-local function CheckTableMalleability(List)
-
-	for i,v in Adornees do
-		if not v.M then continue end
-		v.M:Destroy()
-		Adornees[i].M = nil
-	end
-
-	for _, v in pairs(MalleabilityConnections) do
-		v:Disconnect()
-	end
-
-	MalleabilityConnections = {}
-
-	if not peek(PluginSettings.MalleabilityToggle) then return end
-	if not List then return end
-	if typeof(List) ~= 'table' then return end
-	if not PrimaryWidget.Enabled then return end
-
-	for _, Part in ExtractedUtil.SearchTableWithRecursion(List, function(Element) return typeof(Element) == "Instance" and Element:IsA("BasePart") or typeof(Element) == "table" and Element or Element:GetChildren() end) do
-
-		local Template = Part:FindFirstChild("TempType")
-
-		if not Template then
-
-			table.insert(MalleabilityConnections, Part:GetPropertyChangedSignal("Size"):Connect(function()
-				CheckMalleability(Part)
-			end))
-
-			table.insert(MalleabilityConnections, Part:GetPropertyChangedSignal("CFrame"):Connect(function()
-				CheckMalleability(Part)
-			end))
-
-			continue
-		end
-
-		table.insert(MalleabilityConnections, Template:GetPropertyChangedSignal("Value"):Connect(function()
-			CheckMalleability(Part)
-		end))
-
-		table.insert(MalleabilityConnections, Part:GetPropertyChangedSignal("Size"):Connect(function()
-			CheckMalleability(Part)
-		end))
-
-		table.insert(MalleabilityConnections, Part:GetPropertyChangedSignal("CFrame"):Connect(function()
-			CheckMalleability(Part)
-		end))
-
-	end
-
-end
-
-local OverlapConnections = {} :: {RBXScriptConnection}
-local function CheckTableOverlap(List)
-
-	for i,v in Adornees do
-		if not v.O then continue end
-		v.O:Destroy()
-		Adornees[i].O = nil
-	end
-
-	for _, connection in OverlapConnections do
-		connection:Disconnect()
-	end
-	table.clear(OverlapConnections)
-
-	if not peek(PluginSettings.OverlapToggle) then return end
-
-	for _, v in ExtractedUtil.SearchTableWithRecursion(List, function(Element) return typeof(Element) == "Instance" and Element:IsA("BasePart") or typeof(Element) == "table" and Element or Element:GetChildren() end) do
-
-		-- Anything can be inside of plain materials, so those never get a warning
-		if not InfoConstants.Uncompressable[v.Name] then continue end
-
-		table.insert(OverlapConnections, v:GetPropertyChangedSignal("Size"):Connect(function()
-			CheckTableOverlap(Selection:Get())
-		end))
-
-		table.insert(OverlapConnections, v:GetPropertyChangedSignal("CFrame"):Connect(function()
-			CheckTableOverlap(Selection:Get())
-		end))
-
-		local Overlap = workspace:GetPartBoundsInBox(v.CFrame, v.Size * 0.9)
-		if #Overlap <= 1 and Adornees[v] and Adornees[v].O then
-			Adornees[v].O:Destroy()
-			Adornees[v].O = nil
-		else
-			for _, Overlapping in Overlap do
-				if v == Overlapping then continue end
-				if not InfoConstants.Uncompressable[Overlapping.Name] then continue end
-				local OverlapBox = CreateAdornee(v, Colors.OverlapCheck, "O")
-				if OverlapBox then table.insert(UIElements.OverlapIndicators, OverlapBox) end
-				break
-			end
-		end
-	end
 end
 
 settings().Studio.ThemeChanged:Connect(function()
@@ -436,15 +289,6 @@ local SpecialParts = {
 	Heater = function(Object)
 		BasicRadiusVisualizer(Object, 100, Color3.fromRGB(255, 170, 0))
 	end,
-
-	-- Update light's light color when its part color changes
-	Light = function(Object)
-		table.insert(TemporaryConnections, Object:GetPropertyChangedSignal("Color"):Connect(function()
-			local light = Object:FindFirstChildWhichIsA("PointLight")
-			if not light then return end
-			light.Color = Object.Color
-		end))
-	end,
 }
 
 -- Primary Window
@@ -480,6 +324,29 @@ local function OnMaterialCostPressed()
 	end)
 end
 
+-- Only there while there are duplicates in the selection
+local function CreateDuplicatesButton(layout_order: number): Fusion.Child
+	local has_duplicates = scope:Computed(function(use)
+		return #use(SelectionChecks.Duplicates) > 0
+	end)
+	return scope:Computed(function(use, scope: typeof(scope)): Fusion.Child?
+		if not use(has_duplicates) then return nil end
+		return scope:Button {
+			Label = scope:Computed(function(use)
+				local count = #use(SelectionChecks.Duplicates)
+				return `Select {count} Duplicate{if count == 1 then "" else "s"}`
+			end),
+			Small = true,
+			OnPressed = function()
+				Selection:Set(peek(SelectionChecks.Duplicates))
+			end,
+			Layout = {
+				LayoutOrder = layout_order,
+			},
+		}
+	end)
+end
+
 local WINDOW_PADDING = {
 	Left = UDim.new(0, THEME.WINDOW_PADDING_X),
 	Right = UDim.new(0, THEME.WINDOW_PADDING_X),
@@ -502,6 +369,8 @@ local BG = scope:ScrollingFrame {
 		AutomaticIndividualLabeledSetting("TemplateMaterial", 6),
 		AutomaticIndividualLabeledSetting("MalleabilityToggle", 10),
 		AutomaticIndividualLabeledSetting("OverlapToggle", 15),
+		AutomaticIndividualLabeledSetting("DuplicateToggle", 16),
+		CreateDuplicatesButton(17),
 		-- Removed because it doesn't seem to do anything
 		-- AutomaticIndividualLabeledSetting("ModelOffset", 20),
 		scope:SectionHeader { Text = "Compile", LayoutOrder = 21 },
@@ -612,14 +481,6 @@ local BG = scope:ScrollingFrame {
 	}
 } :: ScrollingFrame
 
-
-scope:Observer(PluginSettings.MalleabilityToggle):onChange(function()
-	CheckTableMalleability(Selection:Get())
-end)
-
-scope:Observer(PluginSettings.OverlapToggle):onChange(function()
-	CheckTableOverlap(Selection:Get())
-end)
 
 ----==== These functions are connected to buttons in the settings menu ====----
 local compiler_dialog_open = scope:Value(false)
@@ -834,16 +695,7 @@ CompilerSettings.ButtonIcon = "rbxassetid://97909283646131" -- MBEE
 CompilerSettings.ButtonTooltip = "WoS Compiler."
 CompilerSettings.ClickedFn = function()
 	PrimaryWidget.Enabled = not PrimaryWidget.Enabled
-	for i,v in pairs(Adornees) do
-		if v.M then
-			v.M:Destroy()
-			Adornees[i].M = nil
-		end
-	end
-	for i,v in pairs(MalleabilityConnections) do
-		v:Disconnect()
-	end
-	MalleabilityConnections = {}
+	RefreshSelection()
 end
 createSharedToolbar(plugin, CompilerSettings)
 
@@ -1731,6 +1583,9 @@ local ComponentSelectionTab = UITemplates.UITemplatesCreateTextBox({
 	Parent = ComponentSelectionHolder,
 })
 ComponentSelectionTab.Label.TextStrokeTransparency = 0
+UITemplates.CreateTipBoxes(ComponentSelectionTab.Box, function()
+	return CompilersModule:GetComponents()
+end)
 
 scope:Backdrop { Parent = ConfigWidget }
 scope:ScrollingFrame {
@@ -1782,13 +1637,22 @@ scope:Button {
 	end,
 }
 
-local function Adjust(Object)
-	if Object:IsA("BasePart") then AddConfigItem(Object) end
-	if peek(PluginSettings.VisualizeSpecial) and SpecialParts[Object.Name] then SpecialParts[Object.Name](Object) end
-	if Object:FindFirstChild("ColorCopy") or Object:HasTag("ColorTexture") then
-		ApplyColorCopy(Object)
+-- Ranges and capacities are only drawn for up to this many parts of the same kind. With more, they
+-- cover each other up and make Studio slow.
+local MAX_VISUALIZED_PARTS = 50
+
+-- Whether something in the part takes on its color
+local function HasColorCopy(part: BasePart): boolean
+	return part:FindFirstChild("ColorCopy") ~= nil or part:HasTag("ColorTexture") or ApplyColorCopy.IsLight(part)
+end
+
+local function Adjust(Object: BasePart, is_visualized: boolean)
+	AddConfigItem(Object)
+	if is_visualized and SpecialParts[Object.Name] then SpecialParts[Object.Name](Object) end
+	if HasColorCopy(Object) then
+		ApplyColorCopy.Apply(Object)
 		table.insert(TemporaryConnections, Object:GetPropertyChangedSignal("Color"):Connect(function()
-			ApplyColorCopy(Object)
+			ApplyColorCopy.Apply(Object)
 		end))
 	end
 end
@@ -1804,6 +1668,7 @@ function RefreshSelection()
 	end
 	TemporaryConnections = {}
 
+	UITemplates.Forget(Configs)
 	for i, v in Configs do
 		v:Destroy()
 	end
@@ -1815,22 +1680,26 @@ function RefreshSelection()
 
 	-- Do not do update stuff if plugin not open
 	if not (ConfigWidget.Enabled or PrimaryWidget.Enabled) then
+		SelectionChecks.Watch({})
 		return
 	end
 
 	local SelectedParts = WosSelection()
 
-	CheckTableMalleability(SelectedParts)
-	CheckTableOverlap(SelectedParts)
-
+	local count_of = {}
 	for _, Selected in SelectedParts do
-		Adjust(Selected)
+		count_of[Selected.Name] = (count_of[Selected.Name] or 0) + 1
 	end
+
+	local visualize = peek(PluginSettings.VisualizeSpecial)
+	for _, Selected in SelectedParts do
+		Adjust(Selected, visualize and count_of[Selected.Name] <= MAX_VISUALIZED_PARTS)
+	end
+	SelectionChecks.Watch(SelectedParts)
 	selected_kind_count:set(ExtractedUtil.GetTableLength(ConfigValues))
 
 	-- Create the button and dropdown for adding components
 	if #SelectedParts > 0 then
-		UITemplates.CreateTipBoxes(ComponentSelectionTab.Box, CompilersModule:GetComponents())
 		ComponentSelectionHolder.Visible = true
 	else
 		ComponentSelectionHolder.Visible = false
@@ -1839,6 +1708,6 @@ function RefreshSelection()
 	UpdateFaceSelectionViewport()
 end
 
-Selection.SelectionChanged:Connect(RefreshSelection)
+Selection.SelectionChanged:Connect(CreateThrottled(0, 1, RefreshSelection))
 
 UITemplates.SyncColors()

@@ -8,6 +8,7 @@ return function(): { BasePart }
     local IGNORE_NON_WOS_PARTS = PluginSettings.Get("IgnoreNonWosParts")
     local IS_LOCAL = Constants.IS_LOCAL
     local list = {}
+    local is_in_list = {}
 
     local function Handle(child: Instance)
         -- Ignore deleted parts
@@ -22,7 +23,11 @@ return function(): { BasePart }
         -- (edge case to fully not compile humanoid dummy characters in builds)
         if child.Parent:IsA("Accessory") then return end
 
+        -- A part comes by twice if the model that it's in is selected as well
+        if is_in_list[child] then return end
+
         -- Finally, count the part
+        is_in_list[child] = true
         table.insert(list, child)
     end
 

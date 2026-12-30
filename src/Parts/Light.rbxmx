@@ -122,6 +122,132 @@
         <BinaryString name="Tags"></BinaryString>
       </Properties>
     </Item>
+    <Item class="SurfaceLight" referent="10">
+      <Properties>
+        <string name="Name">Top</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">1</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
+    <Item class="SurfaceLight" referent="11">
+      <Properties>
+        <string name="Name">Bottom</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">4</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
+    <Item class="SurfaceLight" referent="12">
+      <Properties>
+        <string name="Name">Left</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">3</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
+    <Item class="SurfaceLight" referent="13">
+      <Properties>
+        <string name="Name">Right</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">0</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
+    <Item class="SurfaceLight" referent="14">
+      <Properties>
+        <string name="Name">Front</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">5</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
+    <Item class="SurfaceLight" referent="15">
+      <Properties>
+        <string name="Name">Back</string>
+        <float name="Angle">180</float>
+        <BinaryString name="AttributesSerialize"></BinaryString>
+        <float name="Brightness">3</float>
+        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+        <Color3 name="Color">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+        <token name="Face">2</token>
+        <float name="Range">60</float>
+        <bool name="DefinesCapabilities">false</bool>
+        <bool name="Shadows">true</bool>
+        <int64 name="SourceAssetId">-1</int64>
+        <BinaryString name="Tags"></BinaryString>
+      </Properties>
+    </Item>
     <Item class="NumberValue" referent="2">
       <Properties>
         <string name="Name">Brightness</string>

@@ -7,6 +7,7 @@ local Compatibility = require(script.Parent.Compatibility)
 local Compilers = require(script.Parent.Compilers)
 local CreateOutputScript = require(script.Parent.CreateOutputScript)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
+local FindDuplicates = require(script.Parent.FindDuplicates)
 local Logger = require(script.Parent.Logger)
 local Fusion = require(script.Parent.Parent.Packages.fusion)
 local PluginSettings = require(script.Parent.PluginSettings)
@@ -79,6 +80,13 @@ return function()
 		Logger.print("COLLECTING PARTS...")
 		local SelectionParts, SelectionVectors, SelectionCFrames = GetSelection()
 		Logger.print(`{#SelectionParts} PARTS COLLECTED`)
+
+		if peek(PluginSettings.Values.DuplicateToggle) then
+			local duplicate_count = #FindDuplicates(SelectionParts)
+			if duplicate_count > 0 then
+				Logger.warn(`{duplicate_count} OF THE PARTS ARE A DUPLICATE IN THE SAME PLACE AS ANOTHER PART. THE MODEL MAY NOT LOAD.`)
+			end
+		end
 
 		-- Get Model Offset (currently unused ingame?)
 		local components = string.split(peek(PluginSettings.Values.ModelOffset):gsub("%s+", ""), ",")

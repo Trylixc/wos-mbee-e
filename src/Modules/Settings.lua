@@ -55,7 +55,7 @@ module.Uncompressable = {
     ["DarkConverter"] = true;
     ["Extractor"] = true;
     ["Refinery"] = true;
-    ["Container"] = true;
+    ["Tank"] = true;
     ["SteamTurbine"] = true;
 }
 
