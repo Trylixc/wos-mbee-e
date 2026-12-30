@@ -42,6 +42,7 @@ local scope = Fusion.scoped(Fusion, {
 	ChoiceDialog = require(Components.ChoiceDialog),
 	PartDefaultsPage = require(Components.PartDefaultsPage),
 	CompileHistoryPage = require(Components.CompileHistoryPage),
+	ImportModelPage = require(Components.ImportModelPage),
 	UIListLayout = require(Components.UIListLayout),
 })
 local peek = Fusion.peek
@@ -61,13 +62,14 @@ local UITemplates, UIElements, Colors; do
 	UIElements = m.UIElements
 	Colors = m.Colors
 end
-local PrimaryWidget, ConfigWidget, SettingsWidget, HistoryWidget
+local PrimaryWidget, ConfigWidget, SettingsWidget, HistoryWidget, ImportWidget
 do
 	local Widgets = require(script.Widgets)
 	PrimaryWidget = Widgets.PrimaryWidget
 	ConfigWidget = Widgets.ConfigWidget
 	SettingsWidget = Widgets.SettingsWidget
 	HistoryWidget = Widgets.HistoryWidget
+	ImportWidget = Widgets.ImportWidget
 end
 local CustomMaterialsModule = require(CustomModules.CustomMaterials)
 local CompilersModule = require(CustomModules.Compilers)
@@ -508,6 +510,13 @@ scope:Container {
 	Parent = HistoryWidget,
 	BackgroundTransparency = 1,
 	[Children] = scope:CompileHistoryPage { Widget = HistoryWidget },
+}
+
+scope:Backdrop { Parent = ImportWidget }
+scope:Container {
+	Parent = ImportWidget,
+	BackgroundTransparency = 1,
+	[Children] = scope:ImportModelPage {},
 }
 
 ----==== These functions are connected to buttons in the settings menu ====----

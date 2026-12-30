@@ -256,8 +256,22 @@ Button(scope, {
 	Layout = {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(0.5, -GAP / 2, 0, THEME.SMALL_BUTTON_HEIGHT),
 	},
 	OnPressed = AddMaterial,
+})
+Button(scope, {
+	Label = "Import Model",
+	Small = true,
+	Parent = SearchBoxHolder,
+	Layout = {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
+		Size = UDim2.new(0.5, -GAP / 2, 0, THEME.SMALL_BUTTON_HEIGHT),
+	},
+	OnPressed = function()
+		Widgets.ImportWidget.Enabled = not Widgets.ImportWidget.Enabled
+	end,
 })
 
 return children

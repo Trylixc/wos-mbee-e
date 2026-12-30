@@ -18,6 +18,7 @@ local function ModelView(
     props: {
         Model: UsedAs<Model?>,
         SpaceBelow: number, -- How many pixels at the bottom are kept free
+        KeepZoom: boolean?, -- When there's another model to show
     }
 ): Fusion.Child
     local yaw = scope:Value(START_YAW)
@@ -62,9 +63,11 @@ local function ModelView(
         end),
     } :: Camera
 
-    scope:Observer(bounds):onChange(function()
-        zoom:set(1)
-    end)
+    if not props.KeepZoom then
+        scope:Observer(bounds):onChange(function()
+            zoom:set(1)
+        end)
+    end
 
     return scope:New "ViewportFrame" {
         Name = "ModelView",

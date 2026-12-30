@@ -210,6 +210,43 @@ local SettingInfo: {SparseSetting} = {
         Options = {"Pretty", "LUA", "JSON"},
         Default = "Pretty",
     },
+    -- Those of the window for importing 3D models
+    {
+        Key = "ImportShapes",
+        Name = "Shapes",
+        Categories = {"import"},
+        Type = "string",
+        Options = {"Wedges", "Blocks"},
+        Default = "Wedges",
+    },
+    {
+        Key = "ImportMaxParts",
+        Name = "Parts at Most",
+        Categories = {"import"},
+        Type = "number",
+        Default = "500",
+    },
+    {
+        Key = "ImportSize",
+        Name = "Longest Side",
+        Categories = {"import"},
+        Type = "number",
+        Default = "50",
+    },
+    {
+        Key = "ImportThickness",
+        Name = "Plate Thickness",
+        Categories = {"import"},
+        Type = "number",
+        Default = "0.2",
+    },
+    {
+        Key = "ImportMaterial",
+        Name = "Material",
+        Categories = {"import"},
+        Type = "Resource",
+        Default = "Iron",
+    },
 }
 -- Convert setting key to setting info
 local SettingsInfoHash: {[string]: Setting} = {}
