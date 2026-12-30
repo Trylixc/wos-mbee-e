@@ -14,8 +14,8 @@ return function(name: string, specs: {PartSpec}, material: BasePart, welds: {{nu
         ExtractedUtil.ApplyTemplates({ template }, material.Name)
         template.Color = material.Color
         template.Anchored = true
-        for _, face in FACES do -- Others would get joints of their own when it's compiled
-            (template :: any)[face .. "Surface"] = Enum.SurfaceType.Smooth
+        for _, face in FACES do -- The game doesn't weld onto smooth ones, and the "Block" template has those
+            (template :: any)[face .. "Surface"] = Enum.SurfaceType.Universal
         end
         return template
     end
