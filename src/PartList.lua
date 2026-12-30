@@ -12,9 +12,9 @@ local THEME = require(script.Parent.Theme)
 local Fusion = require(script.Parent.Packages.fusion)
 local Button = require(script.Parent.Components.Button)
 local SectionHeader = require(script.Parent.Components.SectionHeader)
-local ExtractedUtil = require(CustomModules.ExtractedUtil)
 local CustomMaterialsModule = require(CustomModules.CustomMaterials)
 local Logger = require(CustomModules.Logger)
+local SpawnPart = require(CustomModules.SpawnPart)
 local InfoConstants = require(CustomModules.Settings)
 local UITemplates, UIElements; do
 	local m = require(CustomModules.UITemplates)
@@ -204,7 +204,7 @@ SearchBox.FocusLost:Connect(function(EnterPressed)
 
 	SearchBox.Text, SearchMatches.Text, SearchMatches.Visible = "", "", false
 
-	ExtractedUtil.SpawnPart(Part)
+	SpawnPart(Part)
 end)
 
 local FACES = {"Top", "Bottom", "Left", "Right", "Front", "Back"}

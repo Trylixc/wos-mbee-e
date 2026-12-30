@@ -205,7 +205,7 @@
         <bool name="DefinesCapabilities">false</bool>
         <int64 name="SourceAssetId">-1</int64>
         <BinaryString name="Tags"></BinaryString>
-        <double name="Value">4000</double>
+        <double name="Value">150</double>
       </Properties>
     </Item>
   </Item>

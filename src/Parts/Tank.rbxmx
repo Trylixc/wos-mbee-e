@@ -86,9 +86,9 @@
       <bool name="DefinesCapabilities">false</bool>
       <token name="shape">1</token>
       <Vector3 name="size">
-        <X>4</X>
-        <Y>4</Y>
-        <Z>4</Z>
+        <X>3</X>
+        <Y>3</Y>
+        <Z>3</Z>
       </Vector3>
       <int64 name="SourceAssetId">-1</int64>
       <BinaryString name="Tags"></BinaryString>

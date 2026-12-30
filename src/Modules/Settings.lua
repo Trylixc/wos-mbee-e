@@ -20,6 +20,7 @@ module.MaterialDecals = {
     ['Neon'] = 'rbxassetid://4611376175',
 }
 
+-- Parts that can't be inside each other
 module.Uncompressable = {
     ["Cannon"] = true;
     ["Gun"] = true;
@@ -36,7 +37,7 @@ module.Uncompressable = {
     ["Missile"] = true;
     ["PlasmaCannon"] = true;
     ["PowerCell"] = true;
-    ["RailGun"] = true;
+    ["Railgun"] = true;
     ["Bin"] = true;
     ["Rocket"] = true;
     ["Shotgun"] = true;

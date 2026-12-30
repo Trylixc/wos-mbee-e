@@ -1,6 +1,8 @@
 local AllParts = require(script.Parent.AllParts)
+local AnchorColor = require(script.Parent.AnchorColor)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local GetEnumNames = require(script.Parent.GetEnumNames)
+local PluginSettings = require(script.Parent.PluginSettings)
 local ConfigValues_G = require(script.Parent.Parent.ConfigValues_G)
 
 local ComponentAdjustmentFunctions = {
@@ -68,6 +70,29 @@ local function UpdateSign(Object: BasePart)
 	end
 end
 
+-- Gives a bin the color of the resource it's set to
+local function UpdateBinColor(bin: BasePart, resource_name: string)
+	if not PluginSettings.Get("ColorBins") then return end
+
+	resource_name = resource_name:lower()
+	local current_color = bin.Color:ToHex()
+	local has_resource_color = false
+	for name, part in AllParts:GetPartsHash() do
+		if name:lower() == resource_name then
+			bin.Color = part.Instance.Color
+			return
+		end
+		if part.Instance.Color:ToHex() == current_color and ExtractedUtil.IsMaterial(part.Instance) then
+			has_resource_color = true
+		end
+	end
+
+	-- Set to nothing, Any or None. A color that the user painted it stays.
+	if has_resource_color then
+		bin.Color = AllParts:GetPartsHash().Bin.Instance.Color
+	end
+end
+
 local ADJUST_OFF_COLOR = Color3.fromRGB(17, 17, 17)
 local AdjustmentFunctions = {
 	Light = function(Object, Index, Value)
@@ -91,8 +116,14 @@ local AdjustmentFunctions = {
 		end
 	end,
 
-	Anchor = function(Object, _, Value)
-		Object.Color = if Value then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(245, 205, 48)
+	Anchor = function(Object, Index, Value)
+		if Index ~= "Anchored" then return end
+		AnchorColor.Show(Object, Value)
+	end,
+
+	Bin = function(Object, Index, Value)
+		if Index ~= "Resource" then return end
+		UpdateBinColor(Object, tostring(Value))
 	end,
 
 	Valve = function(Object, _, Value)

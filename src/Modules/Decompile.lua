@@ -2,6 +2,7 @@ local HttpRbxApiService = game:GetService("HttpRbxApiService")
 local HttpService = game:GetService("HttpService")
 local Selection = game:GetService("Selection")
 
+local AnchorColor = require(script.Parent.AnchorColor)
 local ApplyColorCopy = require(script.Parent.ApplyColorCopy)
 local ApplyConfigurationValues = require(script.Parent.ApplyConfigurationValues)
 local Branding = require(script.Parent.Branding)
@@ -31,6 +32,12 @@ function ModernDecompile(content): (Model?, string?)
 
 		for _, instance in instances do
 			instance.Parent = model
+		end
+
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Name == "Anchor" and AnchorColor.IsActive(part) then
+				AnchorColor.Show(part, true)
+			end
 		end
 
 		local _, bounds = model:GetBoundingBox()
@@ -73,6 +80,9 @@ function ClassicDecompile(content)
 	for _, part in decompiled_parts do
 		part.Parent = container_model
 		ApplyColorCopy(part)
+
+		-- Its color is in the code already. This would replace it with the color of its resource.
+		if part.Name == "Bin" then continue end
 
 		for _, config in part:GetDescendants() do
 			if not config:IsA("ValueBase") then continue end

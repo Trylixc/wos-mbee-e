@@ -62,10 +62,14 @@ local function Divider(
         -- This should probably be moved into a thing somewhere else, like in the place
         -- where settings are defined
         if setting.Type == "Resource" then
-            UITemplates.ConnectBoxToAutocomplete((box :: any):FindFirstChildOfClass("TextBox"), AllParts:GetBasePartList()).Event:Connect(function(Matched)
-                if #Matched > 16 then return end
-                if Matched[1] == nil then return end
-                ExtractedUtil.ApplyTemplates(Selection:Get(), Matched[1])
+            local text_box = (box :: any):FindFirstChildOfClass("TextBox")
+            UITemplates.ConnectBoxToAutocomplete(text_box, AllParts:GetBasePartList()).Event:Connect(function()
+                -- This runs for every letter typed, so it may only ever be a material. "Si" used to
+                -- turn the selected parts into signs on the way to "Silicon".
+                local materials = ExtractedUtil.FindMaterials(text_box.Text)
+                if #materials > 16 then return end
+                if materials[1] == nil then return end
+                ExtractedUtil.ApplyTemplates(Selection:Get(), materials[1])
             end)
         end
         return box

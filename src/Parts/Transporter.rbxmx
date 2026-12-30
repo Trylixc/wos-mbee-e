@@ -601,7 +601,7 @@
         <bool name="DefinesCapabilities">false</bool>
         <int64 name="SourceAssetId">-1</int64>
         <BinaryString name="Tags"></BinaryString>
-        <string name="Value">T1</string>
+        <string name="Value"></string>
       </Properties>
     </Item>
   </Item>

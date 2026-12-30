@@ -107,7 +107,7 @@
       <Properties>
         <string name="Name">Light</string>
         <BinaryString name="AttributesSerialize"></BinaryString>
-        <float name="Brightness">1</float>
+        <float name="Brightness">3</float>
         <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
         <Color3 name="Color">
           <R>1</R>
@@ -117,7 +117,7 @@
         <bool name="Enabled">true</bool>
         <float name="Range">60</float>
         <bool name="DefinesCapabilities">false</bool>
-        <bool name="Shadows">false</bool>
+        <bool name="Shadows">true</bool>
         <int64 name="SourceAssetId">-1</int64>
         <BinaryString name="Tags"></BinaryString>
       </Properties>
@@ -130,7 +130,7 @@
         <bool name="DefinesCapabilities">false</bool>
         <int64 name="SourceAssetId">-1</int64>
         <BinaryString name="Tags"></BinaryString>
-        <double name="Value">1</double>
+        <double name="Value">3</double>
       </Properties>
     </Item>
     <Item class="NumberValue" referent="3">
@@ -152,7 +152,7 @@
         <bool name="DefinesCapabilities">false</bool>
         <int64 name="SourceAssetId">-1</int64>
         <BinaryString name="Tags"></BinaryString>
-        <bool name="Value">false</bool>
+        <bool name="Value">true</bool>
       </Properties>
     </Item>
   </Item>

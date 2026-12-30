@@ -81,7 +81,7 @@
       <token name="shape">1</token>
       <Vector3 name="size">
         <X>5</X>
-        <Y>1</Y>
+        <Y>0.5</Y>
         <Z>2</Z>
       </Vector3>
       <int64 name="SourceAssetId">-1</int64>

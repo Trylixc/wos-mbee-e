@@ -1,14 +1,10 @@
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
-local Selection = game:GetService("Selection")
 
 local AllParts = require(script.Parent.AllParts)
 local Branding = require(script.Parent.Branding)
 local Logger = require(script.Parent.Logger)
 local CompilersModule = require(script.Parent.Compilers)
-local Fusion = require(script.Parent.Parent.Packages.fusion)
-local PluginSettings = require(script.Parent.PluginSettings)
 
-local peek = Fusion.peek
 local PARTS = script.Parent.Parent.Parts
 
 local ExtractedUtil = {}
@@ -183,6 +179,9 @@ end
 
 function ExtractedUtil.ApplyTemplates(List: {BasePart}, Material: string?)
 	for _, Part: BasePart in ExtractedUtil.SearchTableWithRecursion(List, function(Element) return typeof(Element) == "Instance" and Element:IsA("BasePart") or typeof(Element) == "table" and Element or Element:GetChildren() end) do
+		-- Scenery that happens to be selected too, such as the baseplate
+		if Part.Locked and not AllParts:IsValid(Part.Name) then continue end
+
 		-- Remove material gui things
 		for _, child in Part:GetChildren() do
 			if child:IsA("Decal") or child:IsA("Texture") then
@@ -222,36 +221,6 @@ function ExtractedUtil.GetInsertPoint(distance: number, shift_up: number?)
 	local hit = workspace:Raycast(cam_cf.Position, direction)
 	local hit_point = if hit then hit.Position else cam_cf.Position + direction
 	return (hit_point + Vector3.yAxis * (shift_up or 0)):Floor()
-end
-
-function ExtractedUtil.SpawnPart(Part: BasePart): BasePart?
-	local new_part
-
-	ExtractedUtil.HistoricEvent("InsertPart", "Insert Part", function()
-		new_part = Part:Clone()
-		local distance = (new_part.Size.X + new_part.Size.Y + new_part.Size.Z) / 3 * 1.5 + 10
-		new_part.Position = ExtractedUtil.GetInsertPoint(distance, new_part.Size.Y / 2)
-		ExtractedUtil.RoundPos(new_part)
-
-		new_part.Parent = workspace
-
-		if PluginSettings.Get("SelectSpawnedPart") then
-			Selection:Set({new_part})
-		end
-
-		if ExtractedUtil.IsSpecialTemplate(new_part) then
-			local query = peek(PluginSettings.Values.TemplateMaterial)
-			if query == "" or query == nil then return new_part end
-			local Matched = ExtractedUtil.MatchQueryToList(query, PARTS:GetChildren())
-			if not Matched then return new_part end
-			if not Matched[1] then return new_part end
-			if #Matched > 32 then return new_part end
-			ExtractedUtil.ApplyTemplates({new_part}, Matched[1])
-			new_part.Color = Matched[1].Color
-		end
-	end)
-
-	return new_part
 end
 
 function ExtractedUtil.StringToColor3_255(str): Color3?
@@ -311,6 +280,25 @@ function ExtractedUtil.IsResource(part: BasePart): boolean
 	return typeof(CompilersModule:GetSelectedCompiler():GetMalleability(part.Name)) == "number"
 	-- And until custom parts have malleability support they need to be manually OK-ed here
 		or AllParts:IsCustom(part.Name)
+end
+
+-- Returns if given part is just a material. A Sign can be resized too, but it isn't one: it has settings.
+function ExtractedUtil.IsMaterial(part: BasePart): boolean
+	local data = AllParts:GetData(part.Name)
+	local has_settings = data ~= nil and data.ConfigData ~= nil and #data.ConfigData > 0
+	return not has_settings and ExtractedUtil.IsResource(part)
+end
+
+-- Every material with the given text in its name, the best match first
+function ExtractedUtil.FindMaterials(query: string): {BasePart}
+	local materials = {}
+	if query == "" then return materials end
+	for _, part in ExtractedUtil.MatchQueryToList(query, PARTS:GetChildren()) do
+		if ExtractedUtil.IsMaterial(part) then
+			table.insert(materials, part)
+		end
+	end
+	return materials
 end
 
 -- Returns if a given part is a shaped part like wedge (returns false for block)

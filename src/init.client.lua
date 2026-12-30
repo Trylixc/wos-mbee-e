@@ -40,6 +40,7 @@ local scope = Fusion.scoped(Fusion, {
 	SectionHeader = require(Components.SectionHeader),
 	Backdrop = require(Components.Backdrop),
 	ChoiceDialog = require(Components.ChoiceDialog),
+	PartDefaultsPage = require(Components.PartDefaultsPage),
 	UIListLayout = require(Components.UIListLayout),
 })
 local peek = Fusion.peek
@@ -236,6 +237,9 @@ local function CheckTableOverlap(List)
 	if not peek(PluginSettings.OverlapToggle) then return end
 
 	for _, v in ExtractedUtil.SearchTableWithRecursion(List, function(Element) return typeof(Element) == "Instance" and Element:IsA("BasePart") or typeof(Element) == "table" and Element or Element:GetChildren() end) do
+
+		-- Anything can be inside of plain materials, so those never get a warning
+		if not InfoConstants.Uncompressable[v.Name] then continue end
 
 		table.insert(OverlapConnections, v:GetPropertyChangedSignal("Size"):Connect(function()
 			CheckTableOverlap(Selection:Get())
@@ -716,9 +720,21 @@ local function SettingGroup(
 	}
 end
 scope:Backdrop { Parent = SettingsWidget }
+local part_defaults_open = scope:Value(false)
 scope:Container {
 	Parent = SettingsWidget,
 	BackgroundTransparency = 1,
+	[Children] = scope:PartDefaultsPage {
+		Open = part_defaults_open,
+		Padding = WINDOW_PADDING,
+	},
+}
+scope:Container {
+	Parent = SettingsWidget,
+	BackgroundTransparency = 1,
+	Visible = scope:Computed(function(use)
+		return not use(part_defaults_open)
+	end),
 	[Children] = {
 		scope:ScrollingFrame {
 			ScrollingDirection = "Y",
@@ -736,6 +752,12 @@ scope:Container {
 						scope:Button {
 							Label = "Migrate Selection",
 							OnPressed = MigrateSelectionButton,
+						},
+						scope:Button {
+							Label = "Part Defaults",
+							OnPressed = function()
+								part_defaults_open:set(true)
+							end,
 						},
 					}
 				}),
@@ -929,9 +951,67 @@ local SpecialMaterialValues =
 -- Everything made for the current selection. Cleaned up when another selection is shown.
 local config_scope = scope:innerScope()
 
+-- How many kinds of parts are selected
+local selected_kind_count = scope:Value(0)
+
+--- Selects only the parts with a name that `should_keep` returns true for
+local function FilterSelection(should_keep: (name: string)->boolean)
+	local parts = {}
+	local is_added = {}
+	for name, parts_of_kind in ConfigValues do
+		if not should_keep(name) then continue end
+		for _, part in parts_of_kind do
+			-- A part is in there twice if the model it's in was selected as well
+			if is_added[part] then continue end
+			is_added[part] = true
+			table.insert(parts, part)
+		end
+	end
+	Selection:Set(parts)
+end
+
+--- The buttons to select only one kind of part, or everything but that. Hidden if only one kind is selected.
+local function CreateSelectionButtons(part_name: string): Fusion.Child
+	return config_scope:New "Frame" {
+		Name = "SelectionButtons",
+		BackgroundTransparency = 1,
+		LayoutOrder = -1,
+		Size = UDim2.new(1, 0, 0, THEME.SMALL_BUTTON_HEIGHT),
+		Visible = config_scope:Computed(function(use)
+			return use(selected_kind_count) > 1
+		end),
+		[Children] = {
+			config_scope:Button {
+				Label = "Select Only",
+				Small = true,
+				Layout = { Size = UDim2.new(0.5, -4, 1, 0) },
+				OnPressed = function()
+					FilterSelection(function(name)
+						return name == part_name
+					end)
+				end,
+			},
+			config_scope:Button {
+				Label = "Deselect",
+				Small = true,
+				Layout = {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.fromScale(1, 0),
+					Size = UDim2.new(0.5, -4, 1, 0),
+				},
+				OnPressed = function()
+					FilterSelection(function(name)
+						return name ~= part_name
+					end)
+				end,
+			},
+		},
+	}
+end
+
 -- Creates a frame to hold configurations, with a header at the top
 local function createConfigHolder(HeaderText: string, PaddingLeft: number, PaddingRight: number)
-	local Header = config_scope:SectionHeader { Text = HeaderText, LayoutOrder = -1 } :: Frame
+	local Header = config_scope:SectionHeader { Text = HeaderText, LayoutOrder = -2 } :: Frame
 
 	local Holder = config_scope:New "Frame" {
 		Name = HeaderText,
@@ -1082,7 +1162,9 @@ local function CreateConfigElementsForInstance(
 	end
 
 	xpcall(function()
-		local configurations = PartData[config_location][instance_key].ConfigData
+		-- Some parts aren't in the data at all, such as Package
+		local part_data = PartData[config_location][instance_key]
+		local configurations = part_data and part_data.ConfigData
 		-- This function will often be called for parts without configs
 		if not configurations then
 			-- Logger.print(`Missing PartData for {config_location}/{instance_key}`)
@@ -1279,7 +1361,8 @@ local function AddConfigItem(Item: BasePart)
 	if not ConfigValues[ItemIdentifier] then
 		ConfigValues[ItemIdentifier] = {}
 
-		local primaryConfigContainer = createConfigHolder(ItemIdentifier, THEME.WINDOW_PADDING_X, THEME.WINDOW_PADDING_X)
+		local primaryConfigContainer = createConfigHolder(ItemIdentifier, THEME.WINDOW_PADDING_X, THEME.WINDOW_PADDING_X);
+		(CreateSelectionButtons(ItemIdentifier) :: any).Parent = primaryConfigContainer
 
 		-- Create part configs
 		CreateConfigElementsForInstance(primaryConfigContainer, Item, "Parts")
@@ -1743,6 +1826,7 @@ function RefreshSelection()
 	for _, Selected in SelectedParts do
 		Adjust(Selected)
 	end
+	selected_kind_count:set(ExtractedUtil.GetTableLength(ConfigValues))
 
 	-- Create the button and dropdown for adding components
 	if #SelectedParts > 0 then

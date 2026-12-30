@@ -53,14 +53,14 @@ local SettingInfo: {SparseSetting} = {
         Name = "Replace Old Compiles",
 		Categories = {"main"},
 		Type = "boolean",
-		Default = false,
+		Default = true,
 	},
     {
 		Key = "ReplaceUploads",
         Name = "Replace Old Uploads",
 		Categories = {"main"},
 		Type = "boolean",
-		Default = false,
+		Default = true,
 	},
     {
         Key = "CompileHost",
@@ -175,6 +175,20 @@ local SettingInfo: {SparseSetting} = {
         Default = true,
     },
     {
+        Key = "ColorBins",
+        Name = "Color Bins by Resource",
+        Categories = {"advanced"},
+        Type = "boolean",
+        Default = true,
+    },
+    {
+        Key = "HidePartWarnings",
+        Name = "Hide Part Warnings",
+        Categories = {"advanced"},
+        Type = "boolean",
+        Default = false,
+    },
+    {
         Key = "GetRequiredMaterialsForSelectionOutputMode",
         Name = "Material List Output Mode",
         Categories = {"advanced"},
@@ -197,7 +211,7 @@ local function InitPluginSettings(scope: Fusion.Scope<typeof(Fusion)>)
     for _, setting in SettingInfo do
         local saved = plugin:GetSetting(setting.Key)
         local value = if saved == nil then
-            if setting.Default
+            if setting.Default ~= nil
                 then setting.Default
                 else GENERIC_TYPE_DEFAULT[setting.Type]
             else saved

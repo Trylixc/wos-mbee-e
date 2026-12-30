@@ -21,12 +21,16 @@ A maintained fork of [MBEE](https://create.roblox.com/store/asset/11707735968), 
 - Support for adding and configuring part components like `Blade` and `Door`
 - Dropdowns for multiple-choice configurations like `Polysilicon`, `Apparel`, `Extractor`, and more
 - Currently more up-to-date than the official tools
-- Warning symbols for parts that can't be loaded in testing zone (blue), can't be crafted in the universe (orange), or both (red)
+- Warning symbols for parts that can't be loaded in testing zone (blue), can't be crafted in the universe (orange), or both (red). They can be hidden in the settings
 - Change part types in bulk, ie, replacing `Iron` with `Titanium`
 - Spawn wedges and other templates with a template material
 - Ignores non-wos parts by default, it won't accidentally compile random parts like Handles in rigs
 - Overlap & Malleability checking
 - Create and add custom ("randmat") materials from the universe
+- New parts have the same size and settings as in the game. Change any of them under "Part Defaults" in the settings
+- Select only one kind of part, or everything but that, from the Part Configurer
+- Bins take the color of the resource they are set to
+- Active anchors are red in Studio, but compile with their own color
 
 ## History
 

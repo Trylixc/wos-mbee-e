@@ -2,6 +2,7 @@ local HttpService = game:GetService("HttpService")
 local ScriptEditorService = game:GetService("ScriptEditorService")
 local Selection = game:GetService("Selection")
 
+local AnchorColor = require(script.Parent.AnchorColor)
 local Compatibility = require(script.Parent.Compatibility)
 local Compilers = require(script.Parent.Compilers)
 local CreateOutputScript = require(script.Parent.CreateOutputScript)
@@ -126,7 +127,13 @@ return function()
 		--show result
 		Logger.print("COMPILE STARTED...")
 		local startCompile = os.clock()
-		local encoded = Compilers:GetSelectedCompiler():Compile(SelectionParts, compilerSettings)
+		local compiler = Compilers:GetSelectedCompiler()
+		local ShowAnchorsRed = AnchorColor.UseRealColors(SelectionParts)
+		local compiled, encoded = pcall(compiler.Compile, compiler, SelectionParts, compilerSettings)
+		ShowAnchorsRed()
+		if not compiled then
+			error(encoded, 0)
+		end
 		local Compilation = HttpService:JSONEncode(encoded)
 
 		local COMPILE_LEN = #Compilation

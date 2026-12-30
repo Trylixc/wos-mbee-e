@@ -7,6 +7,8 @@ local InfoConstants = require(script.Parent.Settings)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local CustomMaterials = require(script.Parent.CustomMaterials)
 local Logger = require(script.Parent.Logger)
+local PluginSettings = require(script.Parent.PluginSettings)
+local SpawnPart = require(script.Parent.SpawnPart)
 local Fusion = require(script.Parent.Parent.Packages.fusion)
 local Settings = require(script.Parent.Settings)
 local THEME = require(script.Parent.Parent.Theme)
@@ -343,7 +345,7 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 	table.insert(UIElements.Labels, ResultLabel)
 
 	ResultHolder.Activated:Connect(function()
-		ExtractedUtil.SpawnPart(button_settings.Part)
+		SpawnPart(button_settings.Part)
 	end)
 
 	UITemplates.SyncColors({Rows = {ResultHolder}, Labels = {ResultLabel}})
@@ -400,6 +402,11 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 		warning_image.Position = UDim2.new(1, -12, 0.5, 0)
 		warning_image.Size = UDim2.fromOffset(16, 16)
 		warning_image.BackgroundTransparency = 1
+		scope:Hydrate(warning_image) {
+			Visible = scope:Computed(function(use)
+				return not use(PluginSettings.Values.HidePartWarnings)
+			end),
+		}
 		warning_image.Parent = ResultHolder
 	end
 end
