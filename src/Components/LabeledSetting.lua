@@ -47,7 +47,7 @@ local function Divider(
                 return if setting.Options
                     then table.concat(setting.Options, "/")
                     elseif setting.Default and setting.Default ~= "" then `{setting.Default} [{setting.Type}]`
-                    elseif setting.Type == "Resource" then `Resource [string]`
+                    elseif setting.Type == "Resource" then "Resource"
                     else setting.Type
             end),
             onTextChange = function(text: string)

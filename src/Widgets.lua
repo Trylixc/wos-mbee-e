@@ -6,7 +6,7 @@ local PrimaryWidget = plugin:CreateDockWidgetPluginGui("MBTools", DockWidgetPlug
 	true,   -- Widget will be initially enabled
 	false,  -- Don't override the previous enabled state
 	plugin:GetSetting("PluginSize") and plugin:GetSetting("PluginSize")[1][1] or 350,    -- Default width of the floating window
-	plugin:GetSetting("PluginSize") and plugin:GetSetting("PluginSize")[1][2] or 476,    -- Default height of the floating window
+	plugin:GetSetting("PluginSize") and plugin:GetSetting("PluginSize")[1][2] or 570,    -- Default height of the floating window
 	100,    -- Minimum width of the floating window
 	300     -- Minimum height of the floating window
 	))

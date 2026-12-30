@@ -543,7 +543,7 @@ local BG = scope:ScrollingFrame {
 		-- Compilation
 		scope:TextBox {
 			Text = "",
-			PlaceholderText = "Model Code/Link",
+			PlaceholderText = "Code/Link",
 			Label = {
 				Text = "Compilation",
 			},

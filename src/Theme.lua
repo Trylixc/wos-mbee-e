@@ -68,12 +68,12 @@ local scope = scoped(Fusion)
 local Theme = {}
 
 -- Sizes in pixels. The height of a text is that of its whole line.
-Theme.ROW_HEIGHT = 25
-Theme.BUTTON_HEIGHT = 31
+Theme.ROW_HEIGHT = 28
+Theme.BUTTON_HEIGHT = 32
 Theme.SMALL_BUTTON_HEIGHT = 23
 Theme.HEADER_HEIGHT = 22
 Theme.LINKS_HEIGHT = 16
-Theme.LIST_PADDING = 6 -- Between the controls in a window
+Theme.LIST_PADDING = 9 -- Between the controls in a window
 Theme.WINDOW_PADDING_X = 14
 Theme.WINDOW_PADDING_Y = 8
 Theme.TEXT_SIZE = 17

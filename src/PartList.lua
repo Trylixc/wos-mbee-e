@@ -30,34 +30,17 @@ local children = {}
 -- MARK: GUI
 local GAP = THEME.LIST_PADDING
 local SEARCH_HEIGHT = THEME.ROW_HEIGHT
--- What the controls down to "Upload To" need: three headers, two buttons and five rows, with a
--- gap after each of them and after the list
-local MAIN_CONTROLS_HEIGHT = THEME.WINDOW_PADDING_Y * 2
+-- The list takes what height is left once the controls down to "Upload To" have theirs: three
+-- headers, two buttons and five rows, with a gap after each of them and after the list. The
+-- controls for decompiling are below that, so you scroll to them.
+local CONTROLS_HEIGHT = THEME.WINDOW_PADDING_Y * 2
 	+ THEME.HEADER_HEIGHT * 3
 	+ THEME.BUTTON_HEIGHT * 2
 	+ THEME.ROW_HEIGHT * 5
 	+ GAP * 10
--- With the ones below that too: a header, a row, a button and the links at the bottom
-local ALL_CONTROLS_HEIGHT = MAIN_CONTROLS_HEIGHT
-	+ THEME.HEADER_HEIGHT
-	+ THEME.ROW_HEIGHT
-	+ THEME.BUTTON_HEIGHT
-	+ THEME.LINKS_HEIGHT
-	+ GAP * 4
-
-local PART_HEIGHT = 20
-local function GetHeightForParts(count: number): number
-	return SEARCH_HEIGHT + GAP + PART_HEIGHT * count + GAP + THEME.SMALL_BUTTON_HEIGHT
-end
-local MIN_LIST_HEIGHT = GetHeightForParts(4)
-local GOOD_LIST_HEIGHT = GetHeightForParts(6)
-
--- The list gets the height that is left. In a small window the bottom controls are left out of
--- that (you have to scroll to them), until the list has a good height.
+local MIN_LIST_HEIGHT = SEARCH_HEIGHT + THEME.SMALL_BUTTON_HEIGHT + GAP * 2 + 80 -- Room for four parts
 local function GetListHeight(): number
-	local window_height = Widgets.PrimaryWidget.AbsoluteSize.Y
-	local beside_main = math.clamp(window_height - MAIN_CONTROLS_HEIGHT, MIN_LIST_HEIGHT, GOOD_LIST_HEIGHT)
-	return math.max(window_height - ALL_CONTROLS_HEIGHT, beside_main)
+	return math.max(Widgets.PrimaryWidget.AbsoluteSize.Y - CONTROLS_HEIGHT, MIN_LIST_HEIGHT)
 end
 
 table.insert(children, SectionHeader(scope, { Text = "Parts", LayoutOrder = 4 }))

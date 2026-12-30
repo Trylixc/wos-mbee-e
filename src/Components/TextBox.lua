@@ -6,6 +6,9 @@ local Children, peek = Fusion.Children, Fusion.peek
 local Out = Fusion.Out
 type UsedAs<T> = Fusion.UsedAs<T>
 
+-- The label gets more of the width than the box, or longer names become tiny in a narrow window
+local LABEL_SHARE = 0.6
+
 local function TextBox(
     scope: Fusion.Scope<typeof(Fusion)>,
     props: {
@@ -45,7 +48,7 @@ local function TextBox(
     -- TODO: Implement real tips thing instead of extracting this and manually running the cursed mbe function on it
     local Box = scope:New "TextBox" {
         Name = props.Label.Text,
-        Size = UDim2.new(1, 0, 1, -2),
+        Size = UDim2.new(1 - LABEL_SHARE, 0, 1, -2),
         Text = proxy_text_value,
         PlaceholderText = props.PlaceholderText or "Input...",
         TextColor3 = props.Box.TextColor3 or THEME.COLORS.MainText,
@@ -147,7 +150,7 @@ local function TextBox(
             scope:New "TextLabel" {
                 Name = "Label",
                 BackgroundTransparency = 1,
-                Size = UDim2.fromScale(1, 1),
+                Size = UDim2.fromScale(LABEL_SHARE, 1),
                 Text = props.Label.Text,
                 RichText = true,
                 FontFace = THEME.font_regular,
