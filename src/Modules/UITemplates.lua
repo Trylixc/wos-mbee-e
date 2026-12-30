@@ -25,7 +25,7 @@ local Colors = {
     ScrollBar = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ScrollBarColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.ScrollBar),
     InputFieldBackground = ExtractedUtil.StringToColor3_255(plugin:GetSetting("InputFieldBackgroundColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.InputFieldBackground),
     Border = ExtractedUtil.StringToColor3_255(plugin:GetSetting("BorderColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.Border),
-    MainContrast = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainContrastColor")) or Color3.fromRGB(255, 150, 50),
+    MainContrast = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainContrastColor")) or THEME.DEFAULT_ACCENT,
     ButtonHover = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonHoverColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.Button),
     Button = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainBackground),
     ButtonText = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonTextColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.ButtonText),
@@ -218,8 +218,8 @@ end
 -- MARK: Templates
 -- Should not be used for new work, instead use scope:TextBox {}
 function UITemplates.UITemplatesCreateTextBox(Settings: {[string]: any})
-	if not Settings then warn("[MB:E:E] TEXTBOX MISSING SETTINGS.") return nil :: any end
-	--if not Settings.Parent then warn("[MB:E:E] TEXTBOX MISSING PARENT PROPERTY") return end
+	if not Settings then warn("[MB:E:E:E] TEXTBOX MISSING SETTINGS.") return nil :: any end
+	--if not Settings.Parent then warn("[MB:E:E:E] TEXTBOX MISSING PARENT PROPERTY") return end
 
 	local Holder = Instance.new("Frame")
 	Holder.BackgroundTransparency = 1
@@ -297,7 +297,7 @@ function UITemplates.CreateCheckBox(Settings: {[string]: any})
 	Label.ClipsDescendants = Settings.LabelClipsDescendants ~= nil or true
 
 	local Toggle = PseudoInstance.new("Checkbox")
-	Toggle.PrimaryColor3 = Colors.MainContrast or Color3.fromRGB(255, 133, 51)
+	Toggle.PrimaryColor3 = Colors.MainContrast
 	--Toggle.Theme = Theme
 	Toggle.AnchorPoint = Settings.ToggleAnchorPoint or Vector2.new(1, 0.5)
 	Toggle.Position = Settings.TogglePosition or UDim2.new(1, -3, 0.5, 0)

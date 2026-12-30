@@ -8,7 +8,7 @@ local Adornees = {}
 -- Apparently module scripts don't get the plugin global so I need to do this.
 _G.plugin = plugin
 
--- Load the MBReflect plugin that is now bundled with MBEE
+-- Load the MBReflect plugin that is now bundled with MBEEE
 require(script.MBReflect)
 
 local AllParts = require(script.Modules.AllParts)
@@ -634,7 +634,7 @@ local function SelectCompilerButton()
 	Dialog.Options = options
 	Dialog.DismissText = "CANCEL"
 	Dialog.ConfirmText = "SELECT"
-	Dialog.PrimaryColor3 = Color3.fromRGB(255, 133, 51)
+	Dialog.PrimaryColor3 = Colors.MainContrast
 
 	Dialog.OnConfirmed:Connect(function(_, Choice)
 		if not Choice then return end

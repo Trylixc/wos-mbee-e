@@ -16,6 +16,9 @@ local function StringToColor3(str: string): Color3?
 	return if #Vals >= 3 then Color3.fromRGB(unpack(Vals :: any)) else nil
 end
 
+-- The color of buttons, checkboxes, dividers and highlighted text, unless the user sets another
+local DEFAULT_ACCENT = Color3.fromRGB(150, 200, 255) -- Pale blue
+
 local STUDIO_THEME = settings().Studio.Theme
 local DEFAULTS = {
     MainBackground = Enum.StudioStyleGuideColor.MainBackground,
@@ -29,7 +32,7 @@ local DEFAULTS = {
     Button = Enum.StudioStyleGuideColor.MainBackground,
     ButtonText = Color3.fromRGB(0, 0, 0),
     MainButton = Enum.StudioStyleGuideColor.MainButton,
-    MainContrast = Color3.fromRGB(255, 150, 50),
+    MainContrast = DEFAULT_ACCENT,
     MalleabilityCheck = Color3.fromRGB(255, 0, 0),
     OverlapCheck = Color3.fromRGB(255, 255, 0),
 }
@@ -69,6 +72,8 @@ end
 local scope = scoped(Fusion)
 
 local Theme = {}
+
+Theme.DEFAULT_ACCENT = DEFAULT_ACCENT
 
 type C = Fusion.Value<Color3>
 Theme.COLORS = {} :: {

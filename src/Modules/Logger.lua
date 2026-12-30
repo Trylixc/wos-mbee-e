@@ -4,7 +4,7 @@ local WARN_TRACEBACK = false
 local PREFIX = `[{Branding.NAME_ABBREVIATION}]:`
 
 local function CleanTraceback(traceback: string): string
-	return traceback:gsub("user_MBEE.rbxmx.MBEE.MBEE", "MBEE")
+	return traceback:gsub("user_MBEEE.rbxmx.MBEEE.MBEEE", "MBEEE")
 end
 
 local module = {}

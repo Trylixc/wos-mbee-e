@@ -45,7 +45,7 @@ echo.
 echo [3/3] Building. Save a file in src and it builds again.
 echo  Close this window to stop.
 echo.
-rojo build plugin.project.json --plugin MBEE.rbxmx --watch
+rojo build plugin.project.json --plugin MBEEE.rbxmx --watch
 echo.
 echo  The build stopped. The reason should be above.
 goto end

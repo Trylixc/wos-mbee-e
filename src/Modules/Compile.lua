@@ -67,12 +67,12 @@ return function()
 	ExtractedUtil.HistoricEvent("Compile", "Compile Model", function()
 		if peek(PluginSettings.Values.ReplaceCompiles) then
 			ClearScriptsOfName("MBEOutput")
-			ClearScriptsOfName("MBEEOutput")
+			ClearScriptsOfName("MBEEEOutput")
 		end
 
 		if peek(PluginSettings.Values.ReplaceUploads) then
 			ClearScriptsOfName("MBEOutput_Upload")
-			ClearScriptsOfName("MBEEOutput_Upload")
+			ClearScriptsOfName("MBEEEOutput_Upload")
 		end
 
 		Logger.print("COLLECTING PARTS...")
@@ -166,7 +166,7 @@ return function()
             local key = peek(PluginSettings.Values.APIKey)
 			local url = CompileUploader.GistUpload(Compilation, key, upload_name)
             assert(url, "Gist upload failed")
-			CreateOutputScript(url, "MBEEOutput_Upload", true)
+			CreateOutputScript(url, "MBEEEOutput_Upload", true)
 			return
 		
 		-- dpaste.org uploads
@@ -174,19 +174,19 @@ return function()
 			local expires = UploadExpireTypes[peek(PluginSettings.Values.UploadExpireTime)] or "3600"
 			local url = CompileUploader.HastebinUpload(Compilation, expires)
             assert(url, "Hastebin upload failed")
-			CreateOutputScript(url, "MBEEOutput_Upload", true)
+			CreateOutputScript(url, "MBEEEOutput_Upload", true)
 			return
 		
 		-- Standard offline output
 		elseif COMPILE_LEN <= 200000 then
-			CreateOutputScript(Compilation, "MBEEOutput", true)
+			CreateOutputScript(Compilation, "MBEEEOutput", true)
 
 		-- Split offline output for huge compiles
 		else
 			Logger.warn(`COMPILE EXCEEDS 200000 CHARACTERS ({COMPILE_LEN}). AUTOMATICALLY SPLIT INTO MULTIPLE SCRIPTS.`)
 
 			local folder = Instance.new("Folder")
-			folder.Name = "MBEEOutput_" .. tostring(math.round(tick()))
+			folder.Name = "MBEEEOutput_" .. tostring(math.round(tick()))
 			folder.Parent = workspace
 
 			for i=0, math.ceil(COMPILE_LEN / 200000) - 1 do

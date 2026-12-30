@@ -26,7 +26,8 @@ local DEFAULT_PILOT_LUA_VERSION = script.DefaultPilotLuaVersion
 local VERSION_ATTRIBUTE = "Version"
 -- What to look for to find the list of global exports in `SCRIPT_NAME`
 local HEAD = "-- PilotLua Globals: "
--- When inserting the typechecking header into microcontroller scripts, wrap in this comment
+-- When inserting the typechecking header into microcontroller scripts, wrap in this comment.
+-- Still named after MBEE, so scripts work in both plugins and existing ones keep working.
 local HEADER_TAG = "--[[MBEE_HEADER__DO_NOT_EDIT]]"
 -- Old typechecking headers that should be checked for alongside `HEADER_TAG`
 local LEGACY_HEADER_TAGS = {"--[[MBEE_HEADER__DO_NO_EDIT]]"}

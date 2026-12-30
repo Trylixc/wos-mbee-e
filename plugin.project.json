@@ -1,9 +1,12 @@
 {
-  "name": "MBEE",
+  "name": "MBEEE",
   "tree": {
     "$className": "Folder",
-    "MBEE": {
+    "MBEEE": {
       "$path": "src",
+      "LICENSE": {
+        "$path": "LICENSE.txt"
+      },
       "Packages": {
         "$className": "Folder",
         "$path": "Packages"

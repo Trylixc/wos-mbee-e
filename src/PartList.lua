@@ -236,7 +236,7 @@ AddMaterialButton.OnPressed:Connect(function()
 		Deletable = true,
 		Parent = ResultsFrame
 	})
-	Logger.print('[MB:E:E] ' .. selected_part.Name:upper() .. ' WAS SUCCESSFULLY TURNED INTO A MATERIAL')
+	Logger.print('[MB:E:E:E] ' .. selected_part.Name:upper() .. ' WAS SUCCESSFULLY TURNED INTO A MATERIAL')
 end)
 
 return children

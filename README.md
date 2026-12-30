@@ -1,8 +1,8 @@
-# MBEE: Model Builder Edited Edited
+# MBEEE: Model Builder Edited Edited Edited
 
 A roblox studio plugin that compiles models for [Waste of Space](https://www.roblox.com/games/4490046941)
 
-The plugin can be found here: <https://create.roblox.com/store/asset/11707735968>
+A maintained fork of [MBEE](https://create.roblox.com/store/asset/11707735968), which is no longer updated.
 
 ## Features
 
@@ -31,7 +31,7 @@ The plugin can be found here: <https://create.roblox.com/store/asset/11707735968
 ## History
 
 The original [MBTools](https://create.roblox.com/store/asset/6724254977) was developed by Austism and later by [Hexcede](https://www.roblox.com/users/35904028/profile).
-[MBE](https://www.roblox.com/library/10075508989/WoS-MBTools-EDITED) is a fork of Austism's MBTools, created by [Crenbow](https://www.roblox.com/users/306951138/profile/). It added quite a few quality of life features but was unfortunately retried when Crenbow left. [MBEE](https://create.roblox.com/store/asset/11707735968) is the latest iteration and is primarily developed by [creare](https://www.roblox.com/users/857491600/profile).
+[MBE](https://www.roblox.com/library/10075508989/WoS-MBTools-EDITED) is a fork of Austism's MBTools, created by [Crenbow](https://www.roblox.com/users/306951138/profile/). It added quite a few quality of life features but was unfortunately retried when Crenbow left. [MBEE](https://create.roblox.com/store/asset/11707735968) is a further fork, developed by [creare](https://www.roblox.com/users/857491600/profile). MBEEE carries on from there.
 
 ## Contributing
 
@@ -52,13 +52,13 @@ The original [MBTools](https://create.roblox.com/store/asset/6724254977) was dev
 
 1. Install [Rokit](https://github.com/rojo-rbx/rokit/releases/latest) (once)
 2. In Studio's settings, turn on reloading plugins when their file changes (once)
-3. Double-click `watch.bat`. It builds the plugin into Studio's local plugins folder as `MBEE.rbxmx`, and again each time you save a file in `src/`
+3. Double-click `watch.bat`. It builds the plugin into Studio's local plugins folder as `MBEEE.rbxmx`, and again each time you save a file in `src/`
 
-On other systems: `rokit install`, `wally install`, then `rojo build plugin.project.json --plugin MBEE.rbxmx --watch`
+On other systems: `rokit install`, `wally install`, then `rojo build plugin.project.json --plugin MBEEE.rbxmx --watch`
 
 ### Saving as a local plugin
 
-1. Right click the `MBEE` folder and in the `Save / Export` option select `Save as Local Plugin...`
+1. Right click the `MBEEE` folder and in the `Save / Export` option select `Save as Local Plugin...`
 
 ### Adding new parts
 

@@ -13,7 +13,7 @@ local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local PluginSettings = require(script.Parent.PluginSettings)
 local WosSelection = require(script.Parent.WosSelection)
 
-local OUTPUT_SCRIPT_NAME = "MBEEMaterials"
+local OUTPUT_SCRIPT_NAME = "MBEEEMaterials"
 
 -- How many there are of each part, by part name
 type Counts = {[string]: number}

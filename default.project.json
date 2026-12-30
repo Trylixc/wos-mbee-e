@@ -5,10 +5,13 @@
     "Workspace": {
       "$className": "Workspace",
       "$ignoreUnknownInstances": true,
-      "MBEE": {
+      "MBEEE": {
         "$className": "Folder",
-        "MBEE": {
+        "MBEEE": {
           "$path": "src",
+          "LICENSE": {
+            "$path": "LICENSE.txt"
+          },
           "Packages": {
             "$className": "Folder",
             "$path": "Packages"
