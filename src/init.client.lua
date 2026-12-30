@@ -56,6 +56,7 @@ local InfoConstants = require(CustomModules.Settings)
 local ExtractedUtil = require(CustomModules.ExtractedUtil)
 local Compile = require(CustomModules.Compile)
 local Decompile = require(CustomModules.Decompile)
+local GetMaterialCost = require(CustomModules.MaterialCost)
 local UITemplates, UIElements, Colors; do
 	local m = require(CustomModules.UITemplates)
 	UITemplates = m.UITemplates
@@ -465,6 +466,20 @@ local no_upload = scope:Computed(function(use)
 	return not use(upload_to_gist) and not use(upload_to_hastebin)
 end)
 local decompilation_text = ""
+
+-- When there is no list to show, the button itself says why for a few seconds
+local MATERIAL_COST_LABEL = "Get Material Cost"
+local MATERIAL_COST_PROBLEM_SECONDS = 3
+local material_cost_label = scope:Value(MATERIAL_COST_LABEL)
+local function OnMaterialCostPressed()
+	local problem = GetMaterialCost()
+	if not problem then return end
+	material_cost_label:set(problem)
+	task.delay(MATERIAL_COST_PROBLEM_SECONDS, function()
+		material_cost_label:set(MATERIAL_COST_LABEL)
+	end)
+end
+
 local BG = scope:ScrollingFrame {
 	ListPadding = UDim.new(0, 10),
 	ScrollBarThickness = 0,
@@ -477,6 +492,17 @@ local BG = scope:ScrollingFrame {
 		AutomaticIndividualLabeledSetting("OverlapToggle", 15),
 		-- Removed because it doesn't seem to do anything
 		-- AutomaticIndividualLabeledSetting("ModelOffset", 20),
+		-- Material Cost Button
+		scope:RippleButton {
+			Label = material_cost_label,
+			Style = "Contained",
+			BorderRadius = 4,
+			OnPressed = OnMaterialCostPressed,
+			Layout = {
+				Size = UDim2.new(1, -6, 0, 32),
+				LayoutOrder = 22,
+			}
+		},
 		-- Compile Button
 		scope:RippleButton {
 			Label = "Compile",
@@ -661,94 +687,6 @@ local function MigrateSelectionButton()
 	end)
 end
 
-local function GetRequiredMaterialsButton()
-	local raw_materials = {}
-	local all_parts = {}
-	local total_part_count = 0
-
-	-- Increment the value of a key, defaults to 0 if the key doesn't exist
-	local function Increment(t: {[string]: number}, name: string, amount: number)
-		t[name] = (t[name] or 0) + amount
-	end
-
-	-- Gets part data from a part name
-	local function GetData(part_name: string)
-		return PartData["Parts"][part_name]
-	end
-
-	-- Gets the recipe for a part, returning nil if the part isn't craftable ingame
-	local function GetRecipe(part_name: string): {[string]: number}?
-		local part_data = GetData(part_name)
-		if part_data.Craftable == false then
-			return nil
-		end
-		return part_data.Recipe
-	end
-
-	local ingredient_stack = {}
-
-	-- Count every selected part, inserting ones with recipes into `ingredient_stack`
-	for _, part in WosSelection() do
-		local name = part.Name
-		Increment(all_parts, name, 1)
-		total_part_count += 1
-		if GetRecipe(name) then
-			table.insert(ingredient_stack, name)
-		end
-	end
-
-	-- Perform a breadth first search to recursively find and count every raw ingredient
-	while true do
-		local pop = table.remove(ingredient_stack)
-		if not pop then break end
-		local part_data = GetData(pop)
-			
-		for ingredient: string, amount: number in part_data.Recipe do
-			if GetRecipe(ingredient) then
-				table.insert(ingredient_stack, ingredient)
-			else
-				Increment(raw_materials, ingredient, amount)
-			end
-		end
-	end
-
-	local FORMAT_MODE = PluginSettingsModule.Get("GetRequiredMaterialsForSelectionOutputMode"):lower()
-
-	local function PrettyFormat(title: string, part_list: {[string]: number})
-		-- Sort by largest key's value first
-		local sorted_keys = {}
-		for part, _ in part_list do
-			table.insert(sorted_keys, part)
-		end
-		table.sort(sorted_keys, function(a, b)
-			return part_list[a] > part_list[b]
-		end)
-
-		-- Format output
-		local out = {}
-		if FORMAT_MODE == "pretty" then
-			for _, part in sorted_keys do
-				table.insert(out, `    {part_list[part]}x {part}`)
-			end
-			return `{title}\n{table.concat(out, "\n")}`
-		elseif FORMAT_MODE == "lua" then
-			for _, part in sorted_keys do
-				table.insert(out, `    ["{part}"] = {part_list[part]},`)
-			end
-		elseif FORMAT_MODE == "json" then
-			for _, part in sorted_keys do
-				table.insert(out, `    '{part}': {part_list[part]},`)
-			end
-		end
-
-		return title .. " {\n" .. table.concat(out, "\n") .. "\n}"
-	end
-
-	Logger.print(`Calculated ingredients for {total_part_count} parts`)
-	Logger.print(PrettyFormat("Raw Materials:", raw_materials))
-	Logger.print(PrettyFormat("All Parts:", all_parts))
-end
-
 -- Eventually this will be removed when fusion is more pervasive
 local ChildrenOfConfigList = {}
 
@@ -793,11 +731,6 @@ scope:Container {
 							Label = "Select Compiler",
 							Style = "Outlined",
 							OnPressed = SelectCompilerButton,
-						},
-						scope:RippleButton {
-							Label = "Get Required Materials for Selection",
-							Style = "Outlined",
-							OnPressed = GetRequiredMaterialsButton,
 						},
 						scope:RippleButton {
 							Label = "Migrate Selection",

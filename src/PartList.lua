@@ -24,8 +24,15 @@ end
 local children = {}
 
 -- MARK: GUI
+-- The list takes what height is left once the controls down to "Upload To" have theirs
+local CONTROLS_HEIGHT = 290
+local MIN_LIST_HEIGHT = 52
+local function GetListHeight(): number
+	return math.max(Widgets.PrimaryWidget.AbsoluteSize.Y - CONTROLS_HEIGHT, MIN_LIST_HEIGHT)
+end
+
 local SearchBoxHolder = Instance.new("Frame")
-SearchBoxHolder.Size = UDim2.new(1, -6, 0, Widgets.PrimaryWidget.AbsoluteSize.Y - 248) -- UDim2.new(1, -6, 0, 30)
+SearchBoxHolder.Size = UDim2.new(1, -6, 0, GetListHeight()) -- UDim2.new(1, -6, 0, 30)
 SearchBoxHolder.LayoutOrder = 5
 table.insert(children, SearchBoxHolder)
 
@@ -94,7 +101,7 @@ end
 do
     local info = TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     Widgets.PrimaryWidget:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        TweenService:Create(SearchBoxHolder, info, { Size = UDim2.new(1, 0, 0, Widgets.PrimaryWidget.AbsoluteSize.Y - 248) } ):Play()
+        TweenService:Create(SearchBoxHolder, info, { Size = UDim2.new(1, 0, 0, GetListHeight()) } ):Play()
     end)
 end
 
