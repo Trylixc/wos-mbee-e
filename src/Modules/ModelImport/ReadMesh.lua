@@ -1,6 +1,7 @@
 --!native
 --!optimize 2
 -- Reads the triangles of a 3D model file: .stl (both kinds) or .obj
+local IsInsideOut = require(script.Parent.IsInsideOut)
 
 export type Mesh = {
     -- Where each vertex is. The longest side of the model is 1 long, and its center is at 0.
@@ -218,19 +219,17 @@ local function CreateMesh(source: Source, pause: ()->()): Mesh
         return vertex
     end
 
-    local volume = 0
     for i = 1, corner_count, 3 do
         local a, b, c = GetVertex(GetCorner(i)), GetVertex(GetCorner(i + 1)), GetVertex(GetCorner(i + 2))
         if a ~= b and b ~= c and c ~= a then
             local count = #corners
             corners[count + 1], corners[count + 2], corners[count + 3] = a, b, c
-            volume += X[a] * (Y[b] * Z[c] - Z[b] * Y[c]) + Y[a] * (Z[b] * X[c] - X[b] * Z[c]) + Z[a] * (X[b] * Y[c] - Y[b] * X[c])
         end
         if i % 1000 == 1 then pause() end
     end
     if #corners < MIN_CORNER_COUNT then Fail(NO_MODEL) end
 
-    if volume < 0 then -- Inside out
+    if IsInsideOut({ X, Y, Z }, corners, pause) then
         for i = 1, #corners, 3 do
             corners[i], corners[i + 1] = corners[i + 1], corners[i]
         end
