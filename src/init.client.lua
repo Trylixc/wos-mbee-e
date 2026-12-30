@@ -124,8 +124,16 @@ settings().Studio.ThemeChanged:Connect(function()
 	UITemplates.SyncColors()
 end)
 
+-- The part can have something else in it that's named "Capacity" too
+local function FindCapacityGui(Object: BasePart): BillboardGui?
+	for _, child in Object:GetChildren() do
+		if child.Name == "Capacity" and child:IsA("BillboardGui") then return child end
+	end
+	return nil
+end
+
 local function GetAndUpdateCapacityLabel(Object: BasePart, text_creator: (object_volume: number)->())
-	local Capacity = Object:FindFirstChild("Capacity") :: BillboardGui?
+	local Capacity = FindCapacityGui(Object)
 	local CapacityLabel = Capacity and Capacity:FindFirstChild("CapacityLabel") :: TextLabel?
 
 	-- Create label and bilboard if not exists
@@ -1712,8 +1720,14 @@ function RefreshSelection()
 	end
 
 	local visualize = peek(PluginSettings.VisualizeSpecial)
+	local has_failed = {}
 	for _, Selected in SelectedParts do
-		Adjust(Selected, visualize and count_of[Selected.Name] <= MAX_VISUALIZED_PARTS)
+		-- One part with a problem shouldn't keep the settings and buttons of all others from showing up
+		local success, err = pcall(Adjust, Selected, visualize and count_of[Selected.Name] <= MAX_VISUALIZED_PARTS)
+		if not success and not has_failed[Selected.Name] then
+			has_failed[Selected.Name] = true
+			Logger.warn(`Failed to show everything for {Selected.Name}: {err}`)
+		end
 	end
 	SelectionChecks.Watch(SelectedParts)
 	selected_kind_count:set(ExtractedUtil.GetTableLength(ConfigValues))
