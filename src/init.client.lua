@@ -16,12 +16,6 @@ local ConfigValues = require(script.ConfigValues_G)
 local createSharedToolbar = require(script.createSharedToolbar)
 local PartData = require(script.PartData)
 
---rostrap preloading
-require(script.MBEPackages.Checkbox)
-require(script.MBEPackages.RippleButton)
-require(script.MBEPackages.ReplicatedPseudoInstance)
-local PseudoInstance = require(script.MBEPackages.PseudoInstance)
-
 local repr = require(script.MBEPackages.repr)
 local ApplyColorCopy = require(script.Modules.ApplyColorCopy)
 local ApplyConfigurationValues = require(script.Modules.ApplyConfigurationValues)
@@ -36,14 +30,16 @@ local Components = script.Components
 local Fusion = require(script.Packages.fusion)
 local Children = Fusion.Children
 local scope = Fusion.scoped(Fusion, {
-	Divider = require(Components.Divider),
 	ScrollingFrame = require(Components.DynamicScrollingFrame),
 	Container = require(Components.Container),
 	Padding = require(Components.Padding),
 	CheckBox = require(Components.Checkbox),
 	TextBox = require(Components.TextBox),
 	LabeledSetting = require(Components.LabeledSetting),
-	RippleButton = require(Components.RippleButton),
+	Button = require(Components.Button),
+	SectionHeader = require(Components.SectionHeader),
+	Backdrop = require(Components.Backdrop),
+	ChoiceDialog = require(Components.ChoiceDialog),
 	UIListLayout = require(Components.UIListLayout),
 })
 local peek = Fusion.peek
@@ -480,37 +476,45 @@ local function OnMaterialCostPressed()
 	end)
 end
 
+local WINDOW_PADDING = {
+	Left = UDim.new(0, THEME.WINDOW_PADDING_X),
+	Right = UDim.new(0, THEME.WINDOW_PADDING_X),
+	Top = UDim.new(0, THEME.WINDOW_PADDING_Y),
+	Bottom = UDim.new(0, THEME.WINDOW_PADDING_Y),
+}
+local LIST_PADDING = UDim.new(0, THEME.LIST_PADDING)
+
+scope:Backdrop { Parent = PrimaryWidget }
+
 local BG = scope:ScrollingFrame {
-	ListPadding = UDim.new(0, 10),
+	ListPadding = LIST_PADDING,
+	Padding = WINDOW_PADDING,
 	ScrollBarThickness = 0,
 	Parent = PrimaryWidget,
 	[Children] = {
 		require(script.PartList),
-		AutomaticIndividualLabeledSetting("TemplateMaterial", 5),
+		scope:SectionHeader { Text = "Checks", LayoutOrder = 5 },
 		-- Template Material
+		AutomaticIndividualLabeledSetting("TemplateMaterial", 6),
 		AutomaticIndividualLabeledSetting("MalleabilityToggle", 10),
 		AutomaticIndividualLabeledSetting("OverlapToggle", 15),
 		-- Removed because it doesn't seem to do anything
 		-- AutomaticIndividualLabeledSetting("ModelOffset", 20),
+		scope:SectionHeader { Text = "Compile", LayoutOrder = 21 },
 		-- Material Cost Button
-		scope:RippleButton {
+		scope:Button {
 			Label = material_cost_label,
-			Style = "Contained",
-			BorderRadius = 4,
 			OnPressed = OnMaterialCostPressed,
 			Layout = {
-				Size = UDim2.new(1, -6, 0, 32),
 				LayoutOrder = 22,
 			}
 		},
 		-- Compile Button
-		scope:RippleButton {
+		scope:Button {
 			Label = "Compile",
-			Style = "Contained",
-			BorderRadius = 4,
+			Primary = true,
 			OnPressed = Compile,
 			Layout = {
-				Size = UDim2.new(1, -6, 0, 32),
 				LayoutOrder = 25,
 			}
 		},
@@ -535,15 +539,11 @@ local BG = scope:ScrollingFrame {
 			end
 			return nil
 		end),
-		-- Divider
-		scope:Divider {
-			Thickness = 1,
-			LayoutOrder = 45,
-		},
+		scope:SectionHeader { Text = "Decompile", LayoutOrder = 45 },
 		-- Compilation
 		scope:TextBox {
 			Text = "",
-			PlaceholderText = "Compiled Model Code/Link",
+			PlaceholderText = "Model Code/Link",
 			Label = {
 				Text = "Compilation",
 			},
@@ -555,15 +555,12 @@ local BG = scope:ScrollingFrame {
 			end
 		},
 		-- Decompile
-		scope:RippleButton {
+		scope:Button {
 			Label = "Decompile",
-			Style = "Contained",
-			BorderRadius = 4,
 			OnPressed = function()
 				Decompile(decompilation_text)
 			end,
 			Layout = {
-				Size = UDim2.new(1, -6, 0, 32),
 				LayoutOrder = 55,
 			}
 		},
@@ -571,7 +568,7 @@ local BG = scope:ScrollingFrame {
 		-- Bottom stuff
 		scope:New "Frame" {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, -10, 0, 16),
+			Size = UDim2.new(1, 0, 0, THEME.LINKS_HEIGHT),
 			Position = UDim2.new(0, 0, 1, 0),
 			LayoutOrder = 1000,
 			[Children] = {
@@ -580,10 +577,10 @@ local BG = scope:ScrollingFrame {
 					Text = "Advanced Settings",
 					TextColor3 = THEME.COLORS.MainContrast,
 					BackgroundTransparency = 1,
-					Size = UDim2.fromScale(0.5, 1),
+					Size = UDim2.new(0.5, -4, 1, 0),
 					AnchorPoint = Vector2.new(1, 1),
 					Position = UDim2.fromScale(1, 1),
-					Font = THEME.font,
+					FontFace = THEME.font_regular,
 					TextXAlignment = Enum.TextXAlignment.Right,
 					TextScaled = true,
 					[Fusion.OnEvent "Activated"] =  function()
@@ -595,10 +592,10 @@ local BG = scope:ScrollingFrame {
 					Text = "Reset Material Data",
 					TextColor3 = THEME.COLORS.MainContrast,
 					BackgroundTransparency = 1,
-					Size = UDim2.fromScale(0.5, 1),
+					Size = UDim2.new(0.5, -4, 1, 0),
 					AnchorPoint = Vector2.new(0, 1),
 					Position = UDim2.fromScale(0, 1),
-					Font = THEME.font,
+					FontFace = THEME.font_regular,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextScaled = true,
 					[Fusion.OnEvent "Activated"] =  function()
@@ -621,30 +618,31 @@ scope:Observer(PluginSettings.OverlapToggle):onChange(function()
 end)
 
 ----==== These functions are connected to buttons in the settings menu ====----
-local function SelectCompilerButton()
-	local options = {}
+local compiler_dialog_open = scope:Value(false)
+do
+	local versions = {}
 	local VERSION_TO_COMPILER_ID = {}
 	for compiler_id, comp in CompilersModule:GetCompilers() do
-		table.insert(options, comp.Version)
+		table.insert(versions, comp.Version)
 		VERSION_TO_COMPILER_ID[comp.Version] = compiler_id
 	end
 
-	local Dialog = PseudoInstance.new("ChoiceDialog")
-	Dialog.HeaderText = "Compiler Selection"
-	Dialog.Options = options
-	Dialog.DismissText = "CANCEL"
-	Dialog.ConfirmText = "SELECT"
-	Dialog.PrimaryColor3 = Colors.MainContrast
+	scope:ChoiceDialog {
+		Title = "Compiler",
+		Options = versions,
+		GetSelected = function()
+			return CompilersModule:GetSelectedCompiler().Version
+		end,
+		OnChosen = function(version: string)
+			CompilersModule:SelectCompiler(VERSION_TO_COMPILER_ID[version])
+		end,
+		Open = compiler_dialog_open,
+		Parent = SettingsWidget,
+	}
+end
 
-	Dialog.OnConfirmed:Connect(function(_, Choice)
-		if not Choice then return end
-
-		-- Get compiler id from chosen version
-		local i = VERSION_TO_COMPILER_ID[Choice]
-		CompilersModule:SelectCompiler(i)
-	end)
-
-	Dialog.Parent = SettingsWidget
+local function SelectCompilerButton()
+	compiler_dialog_open:set(true)
 end
 
 local function PerformGenericMigration(name: string, callback: (part: BasePart)->())
@@ -710,39 +708,40 @@ local function SettingGroup(
 		},
 		[Children] = {
 			scope:UIListLayout {
-				SortOrder = props.SortOrder or Enum.SortOrder.Name
+				Padding = LIST_PADDING,
+				SortOrder = props.SortOrder or Enum.SortOrder.Name,
 			},
 			props[Children],
 		}
 	}
 end
+scope:Backdrop { Parent = SettingsWidget }
 scope:Container {
 	Parent = SettingsWidget,
+	BackgroundTransparency = 1,
 	[Children] = {
 		scope:ScrollingFrame {
 			ScrollingDirection = "Y",
-			ListPadding = UDim.new(0, 4),
+			ListPadding = LIST_PADDING,
+			Padding = WINDOW_PADDING,
 			BackgroundTransparency = 1,
 			[Children] = {
 				-- Action buttons
 				SettingGroup(scope, {
 					[Children] = {
-						scope:RippleButton {
+						scope:Button {
 							Label = "Select Compiler",
-							Style = "Outlined",
 							OnPressed = SelectCompilerButton,
 						},
-						scope:RippleButton {
+						scope:Button {
 							Label = "Migrate Selection",
-							Style = "Outlined",
 							OnPressed = MigrateSelectionButton,
 						},
 					}
 				}),
 
-				scope:Divider {},
-
 				-- Settings
+				scope:SectionHeader { Text = "Settings" },
 				SettingGroup(scope, {
 					SortOrder = Enum.SortOrder.LayoutOrder,
 					[Children] = scope:ForPairs(PluginSettings, function(use, scope: typeof(scope), key, value)
@@ -756,13 +755,11 @@ scope:Container {
 					end),
 				}),
 
-				scope:Divider {},
-
-				scope:RippleButton {
+				scope:SectionHeader { Text = "Colors" },
+				scope:Button {
 					Label = "Reset Colors",
-					Style = "Outlined",
 					OnPressed = function()
-						THEME.Set("Classic")
+						THEME.Set("Cockpit")
 					end,
 				},
 				SettingGroup(scope, {
@@ -929,47 +926,33 @@ local SpecialMaterialValues =
 		end,
 	}
 
--- Creates a frame to hold configurations and a remove button
-local function createConfigHolder(HeaderText: string)
-	local Holder = Instance.new("Frame")
-	table.insert(UIElements.Frames, Holder)
+-- Everything made for the current selection. Cleaned up when another selection is shown.
+local config_scope = scope:innerScope()
 
-	local Sort = Instance.new("UIListLayout")
-	Sort.Padding = UDim.new(0, 6)
-	Sort.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	Sort.SortOrder = Enum.SortOrder.LayoutOrder
-	Sort.Parent = Holder
+-- Creates a frame to hold configurations, with a header at the top
+local function createConfigHolder(HeaderText: string, PaddingLeft: number, PaddingRight: number)
+	local Header = config_scope:SectionHeader { Text = HeaderText, LayoutOrder = -1 } :: Frame
 
-	local HeaderLabel = Instance.new("TextLabel")
-	HeaderLabel.BackgroundTransparency = 1
-	HeaderLabel.BorderSizePixel = 1
-	HeaderLabel.Size = UDim2.new(1, 0, 0, 16)
-	HeaderLabel.Text = HeaderText
-	HeaderLabel.Font = Enum.Font.SourceSans
-	HeaderLabel.TextXAlignment = Enum.TextXAlignment.Center
-	HeaderLabel.TextSize = 14
-	HeaderLabel.ZIndex = 2
-	HeaderLabel.LayoutOrder = math.huge
-	table.insert(UIElements.Labels, HeaderLabel)
+	local Holder = config_scope:New "Frame" {
+		Name = HeaderText,
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		[Children] = {
+			config_scope:New "UIListLayout" {
+				Padding = LIST_PADDING,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			},
+			config_scope:New "UIPadding" {
+				PaddingBottom = LIST_PADDING,
+				PaddingLeft = UDim.new(0, PaddingLeft),
+				PaddingRight = UDim.new(0, PaddingRight),
+			},
+			Header :: any,
+		},
+	} :: Frame
 
-	local List = Instance.new("UIListLayout")
-	List.FillDirection = Enum.FillDirection.Vertical
-	List.SortOrder = Enum.SortOrder.LayoutOrder
-
-	List.Parent = Holder
-
-	HeaderLabel.Parent = Holder
-
-	local pad = Instance.new("UIPadding")
-	pad.PaddingBottom = UDim.new(0, 6)
-	pad.PaddingLeft = UDim.new(0, 12)
-	pad.PaddingRight = UDim.new(0, 12)
-	pad.Parent = Holder
-
-	Holder.AutomaticSize = Enum.AutomaticSize.Y
-	Holder.Size = UDim2.new(1, 0, 0, 0)
-
-	return Holder, HeaderLabel
+	return Holder, Header
 end
 
 -- Check for an old instance that goes by a different name
@@ -992,7 +975,7 @@ local function CheckForConfigToPort(instance_to_configure: Instance, instance_ke
 	return
 end
 
-local CONFIG_HOLDER_SIZE = UDim2.new(1, 0, 0, 30)
+local CONFIG_HOLDER_SIZE = UDim2.new(1, 0, 0, THEME.ROW_HEIGHT)
 -- Anything not in this table defaults to StringValue
 local CONFIG_TYPE_TO_VALUE_TYPE = {
 	boolean = "BoolValue",
@@ -1148,7 +1131,7 @@ local function CreateConfigElementsForInstance(
 			end
 			assert(config_instance)
 
-			local toSync: {[string]: {any}}
+			local toSync: {[string]: {any}} = {}
 			local GENERATED_BOX
 			-- `text` is for when the config is shown in another way than it is stored
 			local function GenericTextBox(placeholder: string, text: string?)
@@ -1203,18 +1186,21 @@ local function CreateConfigElementsForInstance(
 
 			elseif config_type == "boolean" then
 				-- Booleans like SwitchValue
-				local Check = UITemplates.CreateCheckBox({
-					HolderSize = CONFIG_HOLDER_SIZE,
-					LabelText = config_name,
-					ToggleValue = config_instance.Value,
-				})
-
-				ExtractedUtil.BindToEventWithUndo(Check.Toggle.OnChecked, "Configure", nil, function(On)
-					ApplyConfigurationValues(associated_base_part_key, associated_base_part, config_instance, On)
+				local checked = config_scope:Value(config_instance.Value)
+				config_scope:CheckBox {
+					Label = config_name,
+					Checked = checked,
+					Parent = output_container,
+					Layout = {
+						LayoutOrder = 1,
+						Size = CONFIG_HOLDER_SIZE,
+					},
+				}
+				config_scope:Observer(checked):onChange(function()
+					ExtractedUtil.HistoricEvent("Configure", nil, function()
+						ApplyConfigurationValues(associated_base_part_key, associated_base_part, config_instance, peek(checked))
+					end)
 				end)
-
-				toSync = {Labels = {Check.Label}, Toggles = {Check.Toggle}}
-				Check.Holder.Parent = output_container
 
 			elseif config_type == "Selection" then
 				-- Dropdowns like apparel limb
@@ -1263,6 +1249,7 @@ local function CreateResourceConfigElement(
 	UITemplates.SyncColors({Labels = {TextBox.Label}, Boxes = {TextBox.Box}})
 end
 
+local COMPONENT_INDENT = 14 -- How far the settings of a component are to the right of those of its part
 local Configs = {}
 local ConfigsContainerFrame = scope:New "Frame" {
 	Name = "Configurations",
@@ -1271,7 +1258,7 @@ local ConfigsContainerFrame = scope:New "Frame" {
 	BackgroundTransparency = 1,
 	[Children] = scope:New "UIListLayout" {
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 1),
+		Padding = LIST_PADDING,
 	},
 }
 local function AddConfigItem(Item: BasePart)
@@ -1292,9 +1279,7 @@ local function AddConfigItem(Item: BasePart)
 	if not ConfigValues[ItemIdentifier] then
 		ConfigValues[ItemIdentifier] = {}
 
-		local primaryConfigContainer, primaryConfigLabel = createConfigHolder(ItemIdentifier)
-		local configLabels = {primaryConfigLabel}
-		local configContainers = {primaryConfigContainer}
+		local primaryConfigContainer = createConfigHolder(ItemIdentifier, THEME.WINDOW_PADDING_X, THEME.WINDOW_PADDING_X)
 
 		-- Create part configs
 		CreateConfigElementsForInstance(primaryConfigContainer, Item, "Parts")
@@ -1311,23 +1296,22 @@ local function AddConfigItem(Item: BasePart)
 			if not component:IsA("Configuration") then continue end
 
 			-- Create holder for the confgs
-			local configContainer, configLabel = createConfigHolder(`{component.Name} Component`)
+			local configContainer, configHeader = createConfigHolder(`{component.Name} Component`, COMPONENT_INDENT, 0)
 			configContainer.LayoutOrder = 20
-			table.insert(configContainers, configContainer)
-			table.insert(configLabels, configLabel)
 
 			-- Create a button to remove the component
 			local deleteButton = Instance.new("TextButton")
 			deleteButton.Text = "X"
-			deleteButton.TextColor3 = Color3.new(1, 0, 0)
+			deleteButton.TextColor3 = Color3.fromRGB(255, 90, 90)
 			deleteButton.BackgroundTransparency = 1
-			deleteButton.FontFace.Bold = true
+			deleteButton.FontFace = peek(THEME.font_bold)
+			deleteButton.TextSize = THEME.TEXT_SIZE
 			deleteButton.TextXAlignment = Enum.TextXAlignment.Right
 			deleteButton.Size = UDim2.fromScale(1, 1)
 			deleteButton.AnchorPoint = Vector2.new(1, 0)
 			deleteButton.Position = UDim2.new(1, -5, 0, 0)
 			Instance.new("UIAspectRatioConstraint").Parent = deleteButton
-			deleteButton.Parent = configLabel
+			deleteButton.Parent = configHeader
 
 			deleteButton.Activated:Once(function()
 				-- Delete this component out of all of this part type
@@ -1346,7 +1330,6 @@ local function AddConfigItem(Item: BasePart)
 			configContainer.Parent = primaryConfigContainer
 		end
 
-		UITemplates.SyncColors({Labels = configLabels, Frames = configContainers})
 		primaryConfigContainer.Parent = ConfigsContainerFrame
 		table.insert(Configs, primaryConfigContainer)
 	end
@@ -1548,7 +1531,7 @@ local UpdateFaceSelectionViewport;do
 		Visible = scope:Computed(function(use)
 			return use(PluginSettings.ShowSurfaceSelector) and use(selected_part) ~= nil
 		end),
-		BackgroundColor3 = THEME.COLORS.MainBackground,
+		BackgroundTransparency = 1,
 		[Children] = {
 			viewport_camera,
 			scope:New "ViewportFrame" {
@@ -1610,14 +1593,14 @@ local UpdateFaceSelectionViewport;do
 					Text = scope:Computed(function(use)
 						return use(closest_face)
 					end),
-					TextScaled = true,
 					TextColor3 = THEME.COLORS.MainContrast,
+					Outlined = true, -- It is on top of the picture of the part
 				},
 
 				Options = SURFACE_TYPE_NAMES,
 				Layout = {
-					Size = UDim2.new(1, -24, 0, 30),
-					Position = UDim2.new(1, -12, 0.5, 0),
+					Size = UDim2.new(1, -THEME.WINDOW_PADDING_X * 2, 0, THEME.ROW_HEIGHT),
+					Position = UDim2.new(1, -THEME.WINDOW_PADDING_X, 0.5, 0),
 					AnchorPoint = Vector2.new(1, 0.5),
 				}
 			},
@@ -1643,31 +1626,12 @@ end
 -- Add component button and dropdown
 local ComponentSelectionHolder = Instance.new("Frame")
 ComponentSelectionHolder.Name = "ComponentInserter"
-ComponentSelectionHolder.Size = UDim2.new(1, 0, 0, 50)
+ComponentSelectionHolder.BackgroundTransparency = 1
+ComponentSelectionHolder.Size = UDim2.new(1, 0, 0, THEME.ROW_HEIGHT + THEME.WINDOW_PADDING_Y * 2)
 ComponentSelectionHolder.Visible = false
 table.insert(ChildrenOfConfigList, ComponentSelectionHolder)
-table.insert(UIElements.Frames, ComponentSelectionHolder)
 
-local pad = Instance.new("UIPadding")
-local paddAmt = UDim.new(0, 12)
-pad.PaddingBottom = paddAmt
-pad.PaddingTop = paddAmt
-pad.PaddingRight = paddAmt
-pad.PaddingLeft = paddAmt
-pad.Parent = ComponentSelectionHolder
-
-local AddComponentButton = PseudoInstance.new("RippleButton")
-AddComponentButton.PrimaryColor3 = Colors.MainContrast
-AddComponentButton.Size = UDim2.new(0.5, -12, 1, 0)
-AddComponentButton.Position = UDim2.new(0, 0, 0, 0)
-AddComponentButton.BorderRadius = 4
-AddComponentButton.Style = "Contained"
-AddComponentButton.Text = "Insert Component"
-AddComponentButton.Font = Enum.Font.SourceSans
-AddComponentButton.TextSize = 20--24
-AddComponentButton.LayoutOrder = 5
-AddComponentButton.Parent = ComponentSelectionHolder
-table.insert(UIElements.Buttons, AddComponentButton)
+scope:Padding { Padding = WINDOW_PADDING }.Parent = ComponentSelectionHolder
 
 local ComponentSelectionTab = UITemplates.UITemplatesCreateTextBox({
 	Name = "ComponentSelectionTab",
@@ -1675,8 +1639,8 @@ local ComponentSelectionTab = UITemplates.UITemplatesCreateTextBox({
 	LabelTextScaled = true,
 	BoxText = "",
 	BoxPlaceholderText = "Component",
-	BoxSize = UDim2.new(0.5, -4, 1, 0),
-	BoxPosition = UDim2.new(0, 4, 0, 0),
+	BoxSize = UDim2.new(1, -5, 1, -2),
+	BoxPosition = UDim2.new(0, 4, 0, 1),
 	HolderSize = UDim2.new(0.5, 0, 1, 0),
 	HolderPosition = UDim2.new(0.5, 0, 0, 0),
 	HolderAnchorPoint = Vector2.new(0, 0),
@@ -1685,9 +1649,11 @@ local ComponentSelectionTab = UITemplates.UITemplatesCreateTextBox({
 })
 ComponentSelectionTab.Label.TextStrokeTransparency = 0
 
+scope:Backdrop { Parent = ConfigWidget }
 scope:ScrollingFrame {
 	ScrollingDirection = "Y",
 	ListPadding = UDim.new(0, 1),
+	Padding = { Top = UDim.new(0, 2) },
 	Parent = ConfigWidget,
 	[Children] = {
 		ChildrenOfConfigList :: Fusion.Child,
@@ -1714,16 +1680,24 @@ function AddComponentToPart(part: BasePart, componentName: string)
 	component:Clone().Parent = part
 end
 
-AddComponentButton.OnPressed:Connect(function()
-	local componentName = ComponentSelectionTab.Box.Text
-	-- Add component to parts
-	for _, part in WosSelection() do
-		AddComponentToPart(part, componentName)
-	end
+scope:Button {
+	Label = "Insert Component",
+	Small = true,
+	Parent = ComponentSelectionHolder,
+	Layout = {
+		Size = UDim2.new(0.5, -4, 1, 0),
+	},
+	OnPressed = function()
+		local componentName = ComponentSelectionTab.Box.Text
+		-- Add component to parts
+		for _, part in WosSelection() do
+			AddComponentToPart(part, componentName)
+		end
 
-	-- Update part selection GUI
-	RefreshSelection()
-end)
+		-- Update part selection GUI
+		RefreshSelection()
+	end,
+}
 
 local function Adjust(Object)
 	if Object:IsA("BasePart") then AddConfigItem(Object) end
@@ -1750,6 +1724,9 @@ function RefreshSelection()
 	for i, v in Configs do
 		v:Destroy()
 	end
+	Configs = {}
+	Fusion.doCleanup(config_scope)
+	config_scope = scope:innerScope()
 
 	table.clear(ConfigValues)
 

@@ -2,7 +2,7 @@ local plugin = _G.plugin
 local TweenService = game:GetService("TweenService")
 
 local AllParts = require(script.Parent.AllParts)
-local PseudoInstance = require(script.Parent.Parent.MBEPackages.PseudoInstance)
+local Button = require(script.Parent.Parent.Components.Button)
 local InfoConstants = require(script.Parent.Settings)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local CustomMaterials = require(script.Parent.CustomMaterials)
@@ -11,28 +11,20 @@ local Fusion = require(script.Parent.Parent.Packages.fusion)
 local Settings = require(script.Parent.Settings)
 local THEME = require(script.Parent.Parent.Theme)
 
+local scope = Fusion.scoped(Fusion)
+
 local UITemplates = {}
 
 -- TODO: This needs to be integrated into a real settings manager when I get around to that.
 UITemplates.ScrollingText = plugin:GetSetting("ScrollingText") or true
 
 -- MARK: Color Sync
-local Colors = {
-    MainBackground = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainBackgroundColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainBackground),
-    MainText = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainTextColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainText),
-    DimmedText = ExtractedUtil.StringToColor3_255(plugin:GetSetting("DimmedTextColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.DimmedText),
-    ScrollBarBackground = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ScrollBarBackgroundColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.ScrollBarBackground),
-    ScrollBar = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ScrollBarColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.ScrollBar),
-    InputFieldBackground = ExtractedUtil.StringToColor3_255(plugin:GetSetting("InputFieldBackgroundColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.InputFieldBackground),
-    Border = ExtractedUtil.StringToColor3_255(plugin:GetSetting("BorderColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.Border),
-    MainContrast = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainContrastColor")) or THEME.DEFAULT_ACCENT,
-    ButtonHover = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonHoverColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.Button),
-    Button = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainBackground),
-    ButtonText = ExtractedUtil.StringToColor3_255(plugin:GetSetting("ButtonTextColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.ButtonText),
-    MainButton = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MainButtonColor")) or settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainButton),
-    MalleabilityCheck = ExtractedUtil.StringToColor3_255(plugin:GetSetting("MalleabilityCheckColor")) or Color3.fromRGB(255, 0, 0),
-    OverlapCheck = ExtractedUtil.StringToColor3_255(plugin:GetSetting("OverlapCheckColor")) or Color3.fromRGB(255, 255, 0),
-}
+-- Read from the theme every time, so a color that was changed in the settings is used right away
+local Colors = setmetatable({}, {
+	__index = function(_, name: string)
+		return Fusion.peek((THEME.COLORS :: any)[name])
+	end,
+}) :: any
 
 local UIElements = {
     Temporary = {},
@@ -43,8 +35,7 @@ local UIElements = {
     ContrastLabels = {},
     Boxes = {},
     Scrolls = {},
-    Toggles = {},
-    Buttons = {},
+    Rows = {},
     TextButtons = {},
     InsetButtons = {},
     ColoredObjects = {},
@@ -86,7 +77,7 @@ function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 	for _, TextButton in (UIs.TextButtons or {}) do
 		TextButton.BackgroundColor3 = Colors.Button
 		TextButton.BorderColor3 = Colors.Border
-		TextButton.TextColor3 = Colors.ButtonText
+		TextButton.TextColor3 = Colors.MainText
 
 		if UIElements.Temporary[TextButton] then continue end
 
@@ -102,8 +93,8 @@ function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 
 		UIElements.Temporary[TextButton]["Activated"] = TextButton.Activated:Connect(function()
 			TextButton.BackgroundColor3 = Colors.MainButton
-			TextButton.TextColor3 = Colors.Button
-			TweenService:Create(TextButton, TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), { BackgroundColor3 = Colors.ButtonHover, TextColor3 = Colors.ButtonText } ):Play()
+			TextButton.TextColor3 = Colors.ButtonText
+			TweenService:Create(TextButton, TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), { BackgroundColor3 = Colors.ButtonHover, TextColor3 = Colors.MainText } ):Play()
 		end)
 
 	end
@@ -118,14 +109,9 @@ function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 		Scroll.MidImage = "rbxassetid://7058754954"
 	end
 
-	for _, Toggle in (UIElements.Toggles or {}) do
-		Toggle.PrimaryColor3 = Colors.MainContrast
-		--Toggle.Theme = Theme
-	end
-
-	for i, Button in (UIElements.Buttons or {}) do
-		if typeof(Button) == "userdata" then UIElements.Buttons[i] = nil continue end
-		Button.PrimaryColor3 = Colors.MainContrast
+	-- Entries of a list, which only have a background while the mouse is over them
+	for _, Row in (UIs.Rows or {}) do
+		Row.BackgroundColor3 = Colors.ButtonHover
 	end
 
 	for _, InsetButton in (UIElements.InsetButtons or {}) do
@@ -215,7 +201,34 @@ function UITemplates.SyncColors(UIs: typeof(UIElements)?)
 	end
 end
 
+-- Repaint when a color is changed in the settings. Only once for several, as a reset changes them all.
+local repaint_waiting = false
+for _, color in THEME.COLORS :: any do
+	scope:Observer(color):onChange(function()
+		if repaint_waiting then return end
+		repaint_waiting = true
+		task.defer(function()
+			repaint_waiting = false
+			UITemplates.SyncColors(UIElements)
+		end)
+	end)
+end
+
 -- MARK: Templates
+-- TextScaled fills the whole height, this keeps it from getting larger than the rest of the text
+local function LimitTextSize(object: GuiObject, size: number)
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = size
+	constraint.Parent = object
+end
+
+local function PadText(object: GuiObject)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 4)
+	padding.Parent = object
+end
+
 -- Should not be used for new work, instead use scope:TextBox {}
 function UITemplates.UITemplatesCreateTextBox(Settings: {[string]: any})
 	if not Settings then warn("[MB:E:E:E] TEXTBOX MISSING SETTINGS.") return nil :: any end
@@ -223,7 +236,7 @@ function UITemplates.UITemplatesCreateTextBox(Settings: {[string]: any})
 
 	local Holder = Instance.new("Frame")
 	Holder.BackgroundTransparency = 1
-	Holder.Size = Settings.HolderSize or UDim2.new(1, -6, 0, 30)
+	Holder.Size = Settings.HolderSize or UDim2.new(1, 0, 0, THEME.ROW_HEIGHT)
 	Holder.Position = Settings.HolderPosition or UDim2.new()
 	Holder.AnchorPoint = Settings.HolderAnchorPoint or Vector2.new()
 	Holder.LayoutOrder = Settings.LayoutOrder or 1
@@ -237,28 +250,28 @@ function UITemplates.UITemplatesCreateTextBox(Settings: {[string]: any})
 	Label.Size = Settings.LabelSize or UDim2.new(0.5, -4, 1, 0)
 	Label.Position = Settings.LabelPosition or UDim2.new()
 	Label.Text = Settings.LabelText or "Label"
-	Label.Font = Enum.Font.SourceSans
+	Label.FontFace = Fusion.peek(THEME.font_regular)
 	Label.TextXAlignment = Enum.TextXAlignment.Left
 	Label.AnchorPoint = Settings.LabelAnchorPoint or Vector2.new()
-	Label.TextSize = Settings.LabelTextSize or 24
+	Label.TextSize = Settings.LabelTextSize or THEME.TEXT_SIZE
 	Label.TextScaled = if Settings.LabelTextScaled ~= nil then Settings.LabelTextScaled else false
 	Label.ClipsDescendants = if Settings.LabelClipsDescendants ~= nil then Settings.LabelClipsDescendants else true
 
 	local Box = Instance.new("TextBox")
 	Box.BorderSizePixel = 1
-	Box.Size = Settings.BoxSize or UDim2.new(0.5, -4, 1, 0)
-	Box.Position = Settings.BoxPosition or UDim2.new(0.5, 4, 0, 0)
+	Box.Size = Settings.BoxSize or UDim2.new(0.5, -1, 1, -2) -- The border is around it
+	Box.Position = Settings.BoxPosition or UDim2.new(0.5, 0, 0, 1)
 	Box.Text = Settings.BoxText or ''
 	Box.PlaceholderText = Settings.BoxPlaceholderText or "Value"
-	Box.Font = Enum.Font.SourceSansLight
 	Box.TextXAlignment = Enum.TextXAlignment.Left
 	Box.AnchorPoint = Settings.BoxAnchorPoint or Vector2.new()
 	Box.TextScaled = Settings.BoxTextScaled ~= nil or true
 	Box.TextEditable = true
-	Box.Font = Settings.BoxFont or "SourceSansLight"
+	Box.FontFace = Fusion.peek(THEME.font_light)
 	Box.ClearTextOnFocus = if Settings.ClearTextOnFocus ~= nil then Settings.ClearTextOnFocus else false
-	Box.TextSize = Settings.BoxTextSize or 24
 	Box.ClipsDescendants = Settings.BoxClipsDescendants
+	LimitTextSize(Box, THEME.TEXT_SIZE)
+	PadText(Box)
 
 	table.insert(Settings.LabelUIElement and UIElements[Settings.LabelUIElement] or UIElements.Labels, Label)
 	table.insert(UIElements.Boxes, Box)
@@ -269,49 +282,6 @@ function UITemplates.UITemplatesCreateTextBox(Settings: {[string]: any})
 	Holder.Parent = Settings.Parent or nil
 
 	return {Holder = Holder, Label = Label, Box = Box}
-end
-
--- Should not be used for new work, instead use scope:CheckBox {}
-function UITemplates.CreateCheckBox(Settings: {[string]: any})
-	if not Settings then
-		Logger.error("CHECKBOX MISSING SETTINGS.")
-	end
-
-	local Holder = Instance.new("Frame")
-	Holder.BackgroundTransparency = 1
-	Holder.Size = Settings.HolderSize or UDim2.new(1, -6, 0, 30)
-	Holder.LayoutOrder = Settings.LayoutOrder or 1
-	Holder.Visible = if Settings.HolderVisible ~= nil then Settings.HolderVisible else true
-	Holder.Name = Settings.Name or "Holder"
-
-	local Label = Instance.new("TextLabel")
-	Label.BackgroundTransparency = 1
-	Label.BorderSizePixel = 0
-	Label.Size = Settings.LabelSize or UDim2.new(1, -33, 1, 0)
-	Label.Position = Settings.LabelPosition or UDim2.new()
-	Label.Text = Settings.LabelText or "Label"
-	Label.Font = Enum.Font.SourceSans
-	Label.TextXAlignment = Enum.TextXAlignment.Left
-	Label.TextSize = Settings.LabelTextSize or 24
-	Label.TextScaled = Settings.LabelTextScaled ~= nil or false
-	Label.ClipsDescendants = Settings.LabelClipsDescendants ~= nil or true
-
-	local Toggle = PseudoInstance.new("Checkbox")
-	Toggle.PrimaryColor3 = Colors.MainContrast
-	--Toggle.Theme = Theme
-	Toggle.AnchorPoint = Settings.ToggleAnchorPoint or Vector2.new(1, 0.5)
-	Toggle.Position = Settings.TogglePosition or UDim2.new(1, -3, 0.5, 0)
-	Toggle.Checked = if Settings.ToggleValue ~= nil then Settings.ToggleValue else false
-
-	table.insert(Settings.LabelUIElement and UIElements[Settings.LabelUIElement] or UIElements.Labels, Label)
-	table.insert(UIElements.Toggles, Toggle)
-
-	Toggle.Parent = Holder
-	Label.Parent = Holder
-
-	Holder.Parent = Settings.Parent or nil
-
-	return {Holder = Holder, Label = Label, Toggle = Toggle}
 end
 
 type ObjectButtonSettings = {
@@ -325,6 +295,7 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 
 	local ResultHolder = Instance.new("TextButton")
 	ResultHolder.BorderSizePixel = 0
+	ResultHolder.BackgroundTransparency = 1
 	ResultHolder.Size = UDim2.new(1, 0, 0, 20)
 	ResultHolder.AnchorPoint = Vector2.new(0, 0)
 	ResultHolder.Position = UDim2.new(0, 0, 0.5, 0)
@@ -332,12 +303,19 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 	ResultHolder.AutoButtonColor = false
 	ResultHolder.Name = button_settings.Part.Name
 	ResultHolder.Parent = button_settings.Parent
-	table.insert(UIElements.TextButtons, ResultHolder)
+	table.insert(UIElements.Rows, ResultHolder)
+
+	ResultHolder.MouseEnter:Connect(function()
+		TweenService:Create(ResultHolder, TweenInfo.new(0.05), { BackgroundTransparency = 0 } ):Play()
+	end)
+	ResultHolder.MouseLeave:Connect(function()
+		TweenService:Create(ResultHolder, TweenInfo.new(0.1), { BackgroundTransparency = 1 } ):Play()
+	end)
 
 	local Image = button_settings.Part:FindFirstChildWhichIsA("Texture") or button_settings.Part:FindFirstChildWhichIsA("Decal")
 	local Icon = Instance.new("ImageLabel")
 	Icon.BorderSizePixel = 0
-	Icon.Size = UDim2.new(0, 15, 0, 15)
+	Icon.Size = UDim2.new(0, 12, 0, 12)
 	Icon.AnchorPoint = Vector2.new(0, 0.5)
 	Icon.Position = UDim2.new(0, 5, 0.5, 0)
 	Icon.BackgroundColor3 = button_settings.Part.Color
@@ -346,15 +324,21 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 	Icon.ImageTransparency = Image and Image.Transparency or InfoConstants.MaterialDecals[tostring(button_settings.Part.Material.Name)] and 0.25 or 1
 	Icon.Parent = ResultHolder
 
+	-- Without this, dark parts can't be seen on the background
+	local IconOutline = Instance.new("UIStroke")
+	IconOutline.Color = Color3.new(1, 1, 1)
+	IconOutline.Transparency = 0.7
+	IconOutline.Parent = Icon
+
 	local ResultLabel = Instance.new("TextLabel")
 	ResultLabel.BackgroundTransparency = 1
 	ResultLabel.BorderSizePixel = 0
 	ResultLabel.Size = UDim2.new(1, 0, 1, 0)
 	ResultLabel.Position = UDim2.new(0, 25, 0, 0)
 	ResultLabel.Text = button_settings.Part.Name
-	ResultLabel.Font = Enum.Font.SourceSans
+	ResultLabel.FontFace = Fusion.peek(THEME.font_regular)
 	ResultLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ResultLabel.TextSize = 16
+	ResultLabel.TextSize = THEME.SMALL_TEXT_SIZE
 	ResultLabel.Parent = ResultHolder
 	table.insert(UIElements.Labels, ResultLabel)
 
@@ -362,29 +346,26 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 		ExtractedUtil.SpawnPart(button_settings.Part)
 	end)
 
-	UITemplates.SyncColors({TextButtons = {ResultHolder}, Labels = {ResultLabel}})
+	UITemplates.SyncColors({Rows = {ResultHolder}, Labels = {ResultLabel}})
 
 	if button_settings.Deletable then
-		local DeleteButton = PseudoInstance.new("RippleButton")
-		DeleteButton.PrimaryColor3 = Colors.MainContrast
-		DeleteButton.AnchorPoint = Vector2.new(1, 0.5)
-		DeleteButton.Position = UDim2.new(1, -12, 0.5, 0)
-		DeleteButton.Size = UDim2.new(0, 48, 1, -4)
-		DeleteButton.BorderRadius = 2
-		DeleteButton.Style = "Contained"
-		DeleteButton.Text = "Delete"
-		DeleteButton.Font = Enum.Font.SourceSansLight
-		DeleteButton.TextSize = 16
-		DeleteButton.Parent = ResultHolder
-		table.insert(UIElements.Buttons, DeleteButton)
-		UITemplates.SyncColors({Buttons = {DeleteButton}})
-
-		DeleteButton.OnPressed:Connect(function()
-            CustomMaterials.Remove(button_settings.Part.Name)
-			button_settings.Part:Destroy()
-			DeleteButton:Destroy()
-			ResultHolder:Destroy()
-		end)
+		local button_scope = scope:innerScope()
+		Button(button_scope, {
+			Label = "Delete",
+			Small = true,
+			Parent = ResultHolder,
+			Layout = {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.new(0, 56, 1, -2),
+			},
+			OnPressed = function()
+				CustomMaterials.Remove(button_settings.Part.Name)
+				button_settings.Part:Destroy()
+				ResultHolder:Destroy()
+				Fusion.doCleanup(button_scope)
+			end,
+		})
 	end
 
 	local part_data = AllParts:GetData(button_settings.Part.Name)
@@ -399,7 +380,7 @@ function UITemplates.CreateObjectButton(button_settings: ObjectButtonSettings)
 		local function GetWarning()
 			-- Craftable and not spawnable
 			if craftable then
-				return Color3.new(0, 0, 1), "This part can't be spawned in testing zone"
+				return Color3.fromRGB(80, 140, 255), "This part can't be spawned in testing zone"
 
 			-- Spawnable and not craftable
 			elseif part_data.Spawnable then
@@ -437,9 +418,10 @@ function UITemplates.ConnectBoxToAutocomplete(Box : TextBox, List : table)
 		BestMatchLabel.BackgroundTransparency = 1
 		BestMatchLabel.Size = UDim2.new(1, 0, 1, 0)
 		BestMatchLabel.Text = ''
-		BestMatchLabel.Font = Enum.Font.SourceSansLight
+		BestMatchLabel.FontFace = Fusion.peek(THEME.font_light)
 		BestMatchLabel.TextXAlignment = Enum.TextXAlignment.Left
 		BestMatchLabel.TextScaled = true
+		LimitTextSize(BestMatchLabel, THEME.TEXT_SIZE)
 		BestMatchLabel.Visible = false
 		BestMatchLabel.Active = false
 		BestMatchLabel.ZIndex = Box.ZIndex + 1
@@ -557,15 +539,15 @@ function UITemplates.CreateTipBoxes(Gui, Table)
 			TipBox.BorderSizePixel = 1
 			TipBox.Size = UDim2.new(1, 0, 0, Gui.AbsoluteSize.Y)
 			TipBox.Text = typeof(v) == 'string' and v or tostring(v)
-			TipBox.Font = Enum.Font.SourceSansLight
+			TipBox.FontFace = Fusion.peek(THEME.font_light)
 			TipBox.TextXAlignment = Enum.TextXAlignment.Left
 			TipBox.AutoButtonColor = false
 			TipBox.TextScaled = true
+			LimitTextSize(TipBox, THEME.TEXT_SIZE)
+			PadText(TipBox)
 			TipBox.ZIndex = 10
 			TipBox.Name = typeof(v) == 'string' and v or tostring(v)
 			UITemplates.SyncColors({TextButtons = {TipBox}})
-			-- ahhhhhhhh FIXME
-			TipBox.TextColor3 = Fusion.peek(THEME.COLORS.MainText)
 
 			TipBox.Activated:Connect(function()
 				Gui.Text = TipBox.Text

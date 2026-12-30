@@ -1,15 +1,19 @@
-local PseudoInstance = require(script.Parent.Parent.MBEPackages.PseudoInstance)
-
 local THEME = require(script.Parent.Parent.Theme)
 local Fusion = require(script.Parent.Parent.Packages.fusion)
-local Children = Fusion.Children
+local Glow = require(script.Parent.Glow)
+
+local Children, OnEvent, peek = Fusion.Children, Fusion.OnEvent, Fusion.peek
 type UsedAs<T> = Fusion.UsedAs<T>
+
+local BOX_SIZE = 17
+local GLOW_REACH = 5
+local FILL_INSET = 4 -- The space between the outline and the fill of a checked box
 
 local function Checkbox(
     scope: Fusion.Scope<typeof(Fusion)>,
     props: {
         Label: UsedAs<string>?,
-        Checked: UsedAs<boolean>,
+        Checked: Fusion.Value<boolean>,
         Parent: UsedAs<Instance>?,
         Layout: {
             LayoutOrder: UsedAs<number>?,
@@ -17,61 +21,82 @@ local function Checkbox(
             AnchorPoint: UsedAs<Vector2>?,
             ZIndex: UsedAs<number>?,
             Size: UsedAs<UDim2>?,
-            AutomaticSize: UsedAs<Enum.AutomaticSize>?,
         }?,
     }
 ): Fusion.Child
-    props.Layout = props.Layout or {}; assert(props.Layout)
+    local COLORS = THEME.COLORS
+    local layout = props.Layout or {}
+    local hovering = scope:Value(false)
 
-    local holder = scope:New "Frame" {
+    -- The whole row can be clicked
+    return scope:New "TextButton" {
         Name = props.Label,
+        Text = "",
         BackgroundTransparency = 1,
         Parent = props.Parent,
-        
-        LayoutOrder = props.Layout.LayoutOrder,
-        Position = props.Layout.Position,
-        AnchorPoint = props.Layout.AnchorPoint,
-        ZIndex = props.Layout.ZIndex,
-        Size = props.Layout.Size or UDim2.new(1, -6, 0, 30),
-        AutomaticSize = props.Layout.AutomaticSize,
+
+        LayoutOrder = layout.LayoutOrder,
+        Position = layout.Position,
+        AnchorPoint = layout.AnchorPoint,
+        ZIndex = layout.ZIndex,
+        Size = layout.Size or UDim2.new(1, 0, 0, THEME.ROW_HEIGHT),
+
+        [OnEvent "MouseEnter"] = function()
+            hovering:set(true)
+        end,
+        [OnEvent "MouseLeave"] = function()
+            hovering:set(false)
+        end,
+        [OnEvent "Activated"] = function()
+            props.Checked:set(not peek(props.Checked))
+        end,
 
         [Children] = {
-            scope:New "UIListLayout" {
-                FillDirection = Enum.FillDirection.Horizontal,
-                SortOrder = Enum.SortOrder.LayoutOrder,
-            },
             scope:New "TextLabel" {
                 Name = "Label",
                 BackgroundTransparency = 1,
-                Size = UDim2.fromScale(1, 1),
+                Size = UDim2.new(1, -BOX_SIZE - 8, 1, 0),
                 Text = props.Label,
                 RichText = true,
                 FontFace = THEME.font_regular,
-                TextColor3 = THEME.COLORS.MainText,
+                TextColor3 = COLORS.MainText,
                 TextXAlignment = Enum.TextXAlignment.Left,
-                TextSize = 24,
-                ClipsDescendants = true,
-                LayoutOrder = 1,
+                TextScaled = true,
+                [Children] = scope:New "UITextSizeConstraint" { MaxTextSize = THEME.TEXT_SIZE },
+            },
+            scope:New "Frame" {
+                Name = "BoxHolder",
+                BackgroundTransparency = 1,
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -2, 0.5, 0), -- Room for the outline
+                Size = UDim2.fromOffset(BOX_SIZE, BOX_SIZE),
                 [Children] = {
-                    scope:New "UIFlexItem" { FlexMode = Enum.UIFlexMode.Shrink }
+                    Glow(scope, { Reach = GLOW_REACH, Visible = props.Checked }) :: any,
+                    scope:New "Frame" {
+                        Name = "Box",
+                        BackgroundColor3 = COLORS.InputFieldBackground,
+                        Size = UDim2.fromScale(1, 1),
+                        [Children] = {
+                            scope:New "UIStroke" {
+                                Thickness = 1.5,
+                                Color = scope:Computed(function(use)
+                                    return use(if use(props.Checked) or use(hovering) then COLORS.MainContrast else COLORS.DimmedText)
+                                end),
+                            },
+                            scope:New "Frame" {
+                                Name = "Fill",
+                                BackgroundColor3 = COLORS.MainContrast,
+                                AnchorPoint = Vector2.new(0.5, 0.5),
+                                Position = UDim2.fromScale(0.5, 0.5),
+                                Size = UDim2.new(1, -FILL_INSET * 2, 1, -FILL_INSET * 2),
+                                Visible = props.Checked,
+                            },
+                        },
+                    },
                 },
             },
         },
     }
-
-    -- I hate PseudoInstance
-    local checkbox = scope:Hydrate(PseudoInstance.new("Checkbox")) {
-        PrimaryColor3 = THEME.COLORS.MainContrast,
-        LayoutOrder = 2,
-        Checked = props.Checked,
-    }
-    -- Reflect checkbox state
-    checkbox.OnChecked:Connect(function(On)
-        props.Checked:set(On)
-    end)
-    checkbox.Parent = holder
-
-    return holder
 end
 
 return Checkbox

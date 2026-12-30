@@ -16,37 +16,31 @@ local function StringToColor3(str: string): Color3?
 	return if #Vals >= 3 then Color3.fromRGB(unpack(Vals :: any)) else nil
 end
 
--- The color of buttons, checkboxes, dividers and highlighted text, unless the user sets another
-local DEFAULT_ACCENT = Color3.fromRGB(150, 200, 255) -- Pale blue
-
-local STUDIO_THEME = settings().Studio.Theme
+-- The "Cockpit" look. Each of these can be changed in the advanced settings.
 local DEFAULTS = {
-    MainBackground = Enum.StudioStyleGuideColor.MainBackground,
-    MainText = Enum.StudioStyleGuideColor.MainText,
-    DimmedText = Enum.StudioStyleGuideColor.DimmedText,
-    ScrollBarBackground = Enum.StudioStyleGuideColor.ScrollBarBackground,
-    ScrollBar = Enum.StudioStyleGuideColor.ScrollBar,
-    InputFieldBackground = Enum.StudioStyleGuideColor.InputFieldBackground,
-    Border = Enum.StudioStyleGuideColor.Border,
-    ButtonHover = Enum.StudioStyleGuideColor.Button,
-    Button = Enum.StudioStyleGuideColor.MainBackground,
-    ButtonText = Color3.fromRGB(0, 0, 0),
-    MainButton = Enum.StudioStyleGuideColor.MainButton,
-    MainContrast = DEFAULT_ACCENT,
+    MainBackground = Color3.fromRGB(13, 28, 51), -- At the bottom of a window, it gets darker upwards
+    MainText = Color3.fromRGB(207, 228, 251),
+    DimmedText = Color3.fromRGB(134, 165, 199),
+    ScrollBarBackground = Color3.fromRGB(10, 21, 38),
+    ScrollBar = Color3.fromRGB(70, 112, 160),
+    InputFieldBackground = Color3.fromRGB(10, 21, 38),
+    Border = Color3.fromRGB(43, 74, 112),
+    ButtonHover = Color3.fromRGB(30, 60, 98),
+    Button = Color3.fromRGB(18, 38, 64),
+    ButtonText = Color3.fromRGB(5, 10, 20), -- On buttons filled with the accent color
+    MainButton = Color3.fromRGB(150, 200, 255), -- A button that is being pressed
+    MainContrast = Color3.fromRGB(150, 200, 255), -- The accent color
     MalleabilityCheck = Color3.fromRGB(255, 0, 0),
     OverlapCheck = Color3.fromRGB(255, 255, 0),
 }
--- Parse defaults to convert enum items to actual colors
-for k, v in DEFAULTS do
-    if typeof(v) == "EnumItem" then
-        DEFAULTS[k] = STUDIO_THEME:GetColor(v :: Enum.StudioStyleGuideColor)
-    end
-end
+
+-- Colors are saved per look, so ones picked for an older look don't end up in this one
+local SETTING_PREFIX = "Cockpit"
 
 local THEMES = {}
 
-do -- Classic theme
-    THEMES.Classic = {}
+do -- The defaults
+    THEMES.Cockpit = {}
 end
 
 do -- Purple high contrast theme
@@ -73,7 +67,19 @@ local scope = scoped(Fusion)
 
 local Theme = {}
 
-Theme.DEFAULT_ACCENT = DEFAULT_ACCENT
+-- Sizes in pixels. The height of a text is that of its whole line.
+Theme.ROW_HEIGHT = 25
+Theme.BUTTON_HEIGHT = 31
+Theme.SMALL_BUTTON_HEIGHT = 23
+Theme.HEADER_HEIGHT = 22
+Theme.LINKS_HEIGHT = 16
+Theme.LIST_PADDING = 6 -- Between the controls in a window
+Theme.WINDOW_PADDING_X = 14
+Theme.WINDOW_PADDING_Y = 8
+Theme.TEXT_SIZE = 17
+Theme.BUTTON_TEXT_SIZE = 18
+Theme.SMALL_TEXT_SIZE = 16
+Theme.HEADING_TEXT_SIZE = 15
 
 type C = Fusion.Value<Color3>
 Theme.COLORS = {} :: {
@@ -95,7 +101,7 @@ Theme.COLORS = {} :: {
 
 -- Load colors from plugin settings
 for k, v in DEFAULTS do
-    local key = tostring(k) .. "Color"
+    local key = SETTING_PREFIX .. tostring(k) .. "Color"
     local color = StringToColor3(plugin:GetSetting(key)) or v
     local value = scope:Value(color)
     Theme.COLORS[k] = value
@@ -110,24 +116,16 @@ function Theme.Set(theme: string)
     end
 end
 
-Theme.font = scope:Value(Enum.Font.SourceSans)
--- This got out of hand fast...
-local MAP_FONT_TO_ENUM = {}
-for _, font in Enum.Font:GetEnumItems() do
-    MAP_FONT_TO_ENUM[font.Name] = font
-end
+Theme.font = scope:Value("Jura")
 local function GetWeightVariantFromThemeFont(weight: Enum.FontWeight)
-    return function (use)
-        local font = use(Theme.font) :: Enum.Font
-        local ok, modified = pcall(function() return MAP_FONT_TO_ENUM[font.Name .. weight.Name] end)
-        if ok and modified then
-            return Font.fromEnum(modified)
-        end
-        return Font.fromName(font.Name, weight)
+    return function(use)
+        return Font.fromName(use(Theme.font), weight)
     end
 end
-Theme.font_light = scope:Computed(GetWeightVariantFromThemeFont(Enum.FontWeight.Light))
-Theme.font_regular = scope:Computed(GetWeightVariantFromThemeFont(Enum.FontWeight.Regular))
+-- Jura has thin lines, so every use is a step bolder than its name says
+Theme.font_light = scope:Computed(GetWeightVariantFromThemeFont(Enum.FontWeight.Medium))
+Theme.font_regular = scope:Computed(GetWeightVariantFromThemeFont(Enum.FontWeight.SemiBold))
 Theme.font_bold = scope:Computed(GetWeightVariantFromThemeFont(Enum.FontWeight.Bold))
+Theme.font_heading = Font.fromName("Michroma")
 
 return Theme

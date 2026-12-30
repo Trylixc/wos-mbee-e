@@ -4,46 +4,85 @@ local TweenService = game:GetService("TweenService")
 
 -- Dependencies
 local CustomModules = script.Parent.Modules
-local PseudoInstance = require(script.Parent.MBEPackages.PseudoInstance)
 local AllParts = require(script.Parent.Modules.AllParts)
 local Branding = require(script.Parent.Modules.Branding)
 local PluginSettings = require(script.Parent.Modules.PluginSettings)
 local Widgets = require(script.Parent.Widgets)
+local THEME = require(script.Parent.Theme)
+local Fusion = require(script.Parent.Packages.fusion)
+local Button = require(script.Parent.Components.Button)
+local SectionHeader = require(script.Parent.Components.SectionHeader)
 local ExtractedUtil = require(CustomModules.ExtractedUtil)
 local CustomMaterialsModule = require(CustomModules.CustomMaterials)
 local Logger = require(CustomModules.Logger)
 local InfoConstants = require(CustomModules.Settings)
-local UITemplates, UIElements, Colors; do
+local UITemplates, UIElements; do
 	local m = require(CustomModules.UITemplates)
 	UITemplates = m.UITemplates
 	UIElements = m.UIElements
-	Colors = m.Colors
 end
+
+local scope = Fusion.scoped(Fusion)
 
 -- gathered and returned to be put in thing as a list of fusion children
 local children = {}
 
 -- MARK: GUI
--- The list takes what height is left once the controls down to "Upload To" have theirs
-local CONTROLS_HEIGHT = 290
-local MIN_LIST_HEIGHT = 52
+local GAP = THEME.LIST_PADDING
+local SEARCH_HEIGHT = THEME.ROW_HEIGHT
+-- What the controls down to "Upload To" need: three headers, two buttons and five rows, with a
+-- gap after each of them and after the list
+local MAIN_CONTROLS_HEIGHT = THEME.WINDOW_PADDING_Y * 2
+	+ THEME.HEADER_HEIGHT * 3
+	+ THEME.BUTTON_HEIGHT * 2
+	+ THEME.ROW_HEIGHT * 5
+	+ GAP * 10
+-- With the ones below that too: a header, a row, a button and the links at the bottom
+local ALL_CONTROLS_HEIGHT = MAIN_CONTROLS_HEIGHT
+	+ THEME.HEADER_HEIGHT
+	+ THEME.ROW_HEIGHT
+	+ THEME.BUTTON_HEIGHT
+	+ THEME.LINKS_HEIGHT
+	+ GAP * 4
+
+local PART_HEIGHT = 20
+local function GetHeightForParts(count: number): number
+	return SEARCH_HEIGHT + GAP + PART_HEIGHT * count + GAP + THEME.SMALL_BUTTON_HEIGHT
+end
+local MIN_LIST_HEIGHT = GetHeightForParts(4)
+local GOOD_LIST_HEIGHT = GetHeightForParts(6)
+
+-- The list gets the height that is left. In a small window the bottom controls are left out of
+-- that (you have to scroll to them), until the list has a good height.
 local function GetListHeight(): number
-	return math.max(Widgets.PrimaryWidget.AbsoluteSize.Y - CONTROLS_HEIGHT, MIN_LIST_HEIGHT)
+	local window_height = Widgets.PrimaryWidget.AbsoluteSize.Y
+	local beside_main = math.clamp(window_height - MAIN_CONTROLS_HEIGHT, MIN_LIST_HEIGHT, GOOD_LIST_HEIGHT)
+	return math.max(window_height - ALL_CONTROLS_HEIGHT, beside_main)
 end
 
+table.insert(children, SectionHeader(scope, { Text = "Parts", LayoutOrder = 4 }))
+
 local SearchBoxHolder = Instance.new("Frame")
-SearchBoxHolder.Size = UDim2.new(1, -6, 0, GetListHeight()) -- UDim2.new(1, -6, 0, 30)
+SearchBoxHolder.BackgroundTransparency = 1
+SearchBoxHolder.Size = UDim2.new(1, 0, 0, GetListHeight())
 SearchBoxHolder.LayoutOrder = 5
 table.insert(children, SearchBoxHolder)
 
 local SearchBox = Instance.new("TextBox")
 SearchBox.BorderSizePixel = 1
-SearchBox.Size = UDim2.new(1, 0, 0, 16)
+SearchBox.Size = UDim2.new(1, -2, 0, SEARCH_HEIGHT - 2) -- The border is around it
+SearchBox.Position = UDim2.fromOffset(1, 1)
 SearchBox.Text = ''
 SearchBox.PlaceholderText = 'Search [Item/Category]'
-SearchBox.Font = Enum.Font.SourceSansLight
+SearchBox.FontFace = Fusion.peek(THEME.font_light)
 SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 SearchBox.TextScaled = true
+scope:Hydrate(SearchBox) {
+	[Fusion.Children] = {
+		scope:New "UITextSizeConstraint" { MaxTextSize = THEME.TEXT_SIZE },
+		scope:New "UIPadding" { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 4) },
+	},
+}
 SearchBox.Parent = SearchBoxHolder
 table.insert(UIElements.Boxes, SearchBox)
 
@@ -51,9 +90,9 @@ local SearchMatches = Instance.new("TextLabel")
 SearchMatches.BorderSizePixel = 1
 SearchMatches.TextTransparency = 0.25
 SearchMatches.BackgroundTransparency = 1
-SearchMatches.Size = UDim2.new(1, 0, 0, 16)
+SearchMatches.Size = UDim2.new(1, 0, 0, SEARCH_HEIGHT)
 SearchMatches.Text = ''
-SearchMatches.Font = Enum.Font.SourceSansLight
+SearchMatches.FontFace = Fusion.peek(THEME.font_light)
 SearchMatches.TextXAlignment = Enum.TextXAlignment.Left
 SearchMatches.TextScaled = true
 SearchMatches.Visible = false
@@ -62,31 +101,19 @@ SearchMatches.Parent = SearchBoxHolder
 table.insert(UIElements.ContrastLabels, SearchMatches)
 
 local ResultsFrame = Instance.new("ScrollingFrame")
-ResultsFrame.Size = UDim2.new(1, 0, 1, -32)
+ResultsFrame.BackgroundTransparency = 1
+ResultsFrame.Size = UDim2.new(1, 0, 1, -(SEARCH_HEIGHT + THEME.SMALL_BUTTON_HEIGHT + GAP * 2))
 ResultsFrame.CanvasSize = UDim2.fromScale(0, 0)
 ResultsFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 ResultsFrame.AnchorPoint = Vector2.new(0, 0)
-ResultsFrame.Position = UDim2.fromOffset(0, 16)
-ResultsFrame.BorderSizePixel = 1
+ResultsFrame.Position = UDim2.fromOffset(0, SEARCH_HEIGHT + GAP)
+ResultsFrame.BorderSizePixel = 0
 ResultsFrame.ScrollBarThickness = 6
 ResultsFrame.Parent = SearchBoxHolder
 table.insert(UIElements.Scrolls, ResultsFrame)
 
 local ListLayout = Instance.new("UIListLayout", ResultsFrame)
 ListLayout.SortOrder = Enum.SortOrder.Name
-
-local AddMaterialButton = PseudoInstance.new("RippleButton")
-AddMaterialButton.PrimaryColor3 = Colors.MainContrast
-AddMaterialButton.Size = UDim2.new(1, 0, 0, 16)
-AddMaterialButton.AnchorPoint = Vector2.new(0.5, 1)
-AddMaterialButton.Position = UDim2.new(.5, 0, 1, 0)
-AddMaterialButton.BorderRadius = 2
-AddMaterialButton.Style = "Contained"
-AddMaterialButton.Text = "Add Material"
-AddMaterialButton.Font = Enum.Font.SourceSans
-AddMaterialButton.TextSize = 16
-AddMaterialButton.Parent = SearchBoxHolder
-table.insert(UIElements.Buttons, AddMaterialButton)
 
 -- MARK: Logic
 -- Create object buttons for each part
@@ -199,7 +226,7 @@ end)
 
 local FACES = {"Top", "Bottom", "Left", "Right", "Front", "Back"}
 
-AddMaterialButton.OnPressed:Connect(function()
+local function AddMaterial()
 	if #Selection:Get() <= 0 then
         Logger.warn('SELECT A PART TO TURN INTO A MATERIAL')
         return
@@ -237,6 +264,17 @@ AddMaterialButton.OnPressed:Connect(function()
 		Parent = ResultsFrame
 	})
 	Logger.print('[MB:E:E:E] ' .. selected_part.Name:upper() .. ' WAS SUCCESSFULLY TURNED INTO A MATERIAL')
-end)
+end
+
+Button(scope, {
+	Label = "Add Material",
+	Small = true,
+	Parent = SearchBoxHolder,
+	Layout = {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+	},
+	OnPressed = AddMaterial,
+})
 
 return children

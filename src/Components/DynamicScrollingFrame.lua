@@ -70,7 +70,7 @@ local function ScrollingFrame(
 
         ScrollBarImageColor3 = THEME.COLORS.ScrollBar,
         BackgroundColor3 = THEME.COLORS.ScrollBarBackground,
-        BackgroundTransparency = props.BackgroundTransparency,
+        BackgroundTransparency = props.BackgroundTransparency or 1, -- The window has a backdrop
         ScrollBarImageTransparency = scope:Computed(function(use)
             return if use(is_scrollbar_visible) then 0 else 1
         end),
@@ -92,7 +92,7 @@ local function ScrollingFrame(
             scope:New "Frame" {
                 Size = UDim2.fromScale(1, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundColor3 = THEME.COLORS.MainBackground,
+                BackgroundTransparency = 1,
                 [Children] = {
                     if props.RemoveListLayout == true then nil else scope:New "UIListLayout" {
                         Padding = props.ListPadding or UDim.new(0, 2),

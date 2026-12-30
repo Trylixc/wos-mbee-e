@@ -29,8 +29,8 @@ local function TextBox(
         }?,
         Label: {
             Text: UsedAs<string>?,
-            TextScaled: UsedAs<boolean>?,
             TextColor3: UsedAs<Color3>?,
+            Outlined: boolean?, -- For a label on top of something else
         }?
     }
 ): Fusion.Child
@@ -45,17 +45,18 @@ local function TextBox(
     -- TODO: Implement real tips thing instead of extracting this and manually running the cursed mbe function on it
     local Box = scope:New "TextBox" {
         Name = props.Label.Text,
-        Size = UDim2.fromScale(1, 1),
+        Size = UDim2.new(1, 0, 1, -2),
         Text = proxy_text_value,
         PlaceholderText = props.PlaceholderText or "Input...",
         TextColor3 = props.Box.TextColor3 or THEME.COLORS.MainText,
         PlaceholderColor3 = THEME.COLORS.DimmedText,
         BackgroundColor3 = props.Box.BackgroundColor3 or THEME.COLORS.InputFieldBackground,
+        BorderSizePixel = 1,
+        BorderColor3 = THEME.COLORS.Border,
         FontFace = THEME.font_light,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextScaled = true,
         ClearTextOnFocus = false,
-        TextSize = 24,
         LayoutOrder = 2,
 
         -- [OnEvent "MouseEnter"] = function()
@@ -67,6 +68,8 @@ local function TextBox(
 
         [Children] = {
             scope:New "UIFlexItem" { FlexMode = Enum.UIFlexMode.Shrink },
+            scope:New "UITextSizeConstraint" { MaxTextSize = THEME.TEXT_SIZE },
+            scope:New "UIPadding" { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 4) },
             -- props.Options and scope:New "ScrollingFrame" {
 
             --     [Children] = {
@@ -129,7 +132,7 @@ local function TextBox(
         Position = props.Layout.Position,
         AnchorPoint = props.Layout.AnchorPoint,
         ZIndex = props.Layout.ZIndex,
-        Size = props.Layout.Size or UDim2.new(1, 0, 0, 30),
+        Size = props.Layout.Size or UDim2.new(1, 0, 0, THEME.ROW_HEIGHT),
         AutomaticSize = props.Layout.AutomaticSize,
 
         [Out "AbsoluteSize"] = holder_size,
@@ -137,8 +140,10 @@ local function TextBox(
         [Children] = {
             scope:New "UIListLayout" {
                 FillDirection = Enum.FillDirection.Horizontal,
+                VerticalAlignment = Enum.VerticalAlignment.Center,
                 SortOrder = Enum.SortOrder.LayoutOrder,
             },
+            scope:New "UIPadding" { PaddingRight = UDim.new(0, 1) }, -- For the border of the box
             scope:New "TextLabel" {
                 Name = "Label",
                 BackgroundTransparency = 1,
@@ -148,14 +153,15 @@ local function TextBox(
                 FontFace = THEME.font_regular,
                 TextColor3 = props.Label.TextColor3 or THEME.COLORS.MainText,
                 TextXAlignment = Enum.TextXAlignment.Left,
-                TextScaled = props.Label.TextScaled,
-                TextSize = 24,
-                TextStrokeTransparency = 0,
+                TextScaled = true,
+                TextStrokeTransparency = if props.Label.Outlined then 0 else 1,
                 TextStrokeColor3 = THEME.COLORS.MainBackground,
                 ClipsDescendants = true,
                 LayoutOrder = 1,
                 [Children] = {
-                    scope:New "UIFlexItem" { FlexMode = Enum.UIFlexMode.Shrink }
+                    scope:New "UIFlexItem" { FlexMode = Enum.UIFlexMode.Shrink },
+                    scope:New "UITextSizeConstraint" { MaxTextSize = THEME.TEXT_SIZE },
+                    scope:New "UIPadding" { PaddingRight = UDim.new(0, 6) },
                 },
             },
             Box,

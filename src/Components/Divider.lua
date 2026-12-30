@@ -18,7 +18,7 @@ local function Divider(
 ): Fusion.Child
     return scope:New "Frame" {
         LayoutOrder = props.LayoutOrder,
-        BackgroundColor3 = THEME.COLORS.MainContrast,
+        BackgroundColor3 = THEME.COLORS.Border,
         Parent = props.Parent,
         Size = scope:Computed(function(use)
             local axis = use(props.Axis) or "X"
