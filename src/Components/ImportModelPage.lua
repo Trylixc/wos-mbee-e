@@ -9,6 +9,7 @@ local ExtractedUtil = require(script.Parent.Parent.Modules.ExtractedUtil)
 local Logger = require(script.Parent.Parent.Modules.Logger)
 local ModelImport = require(script.Parent.Parent.Modules.ModelImport)
 local CreateModel = require(script.Parent.Parent.Modules.ModelImport.CreateModel)
+local CutParts = require(script.Parent.Parent.Modules.ModelImport.CutParts)
 local FindWelds = require(script.Parent.Parent.Modules.ModelImport.FindWelds)
 local GetPartSpecs = require(script.Parent.Parent.Modules.ModelImport.GetPartSpecs)
 local PluginSettings = require(script.Parent.Parent.Modules.PluginSettings)
@@ -21,6 +22,7 @@ local Children, peek = Fusion.Children, Fusion.peek
 type Result = {
     Specs: {GetPartSpecs.PartSpec},
     Floating: number, -- How many groups of parts don't touch the rest
+    IsOverLimit: boolean, -- It takes more parts than what was asked for, as they can't be any larger
     Material: BasePart,
     Size: Vector3,
 }
@@ -36,12 +38,15 @@ local LIGHT_LAYERS = 18 -- Of the light behind the model. Where they overlap it 
 local FILE_TYPES = { "stl", "obj" }
 local WORK_SECONDS = 0.012 -- How long it works before Studio gets to do something else
 local TYPING_SECONDS = 0.4 -- So that not every digit of a number starts it all over
-local MAX_TRIES = 5 -- To stay within the number of parts when some are too large for the material
+local MAX_TRIES = 8 -- To stay within the number of parts when some are too large for the material
 
 local MIN_PARTS, MAX_PARTS = 10, 5000
 local MIN_SIZE, MAX_SIZE = 1, 2000 -- Studs
 local MIN_THICKNESS, MAX_THICKNESS = 0.05, 50 -- Studs
 local MIN_SIDE = 0.05 -- Studs. Nothing gets smaller than this.
+local MIN_SIDE_SHARE = 0.001 -- Nor than this, compared to the longest side. So large sizes can all use the same pieces.
+local HOPELESS_SHARE = 0.9 -- Of the parts asked for. If it takes this many when all are as large as possible, stop trying.
+local SLIDER_MIN, SLIDER_MAX = 10, MAX_SIZE -- Studs, for the longest side
 local MAX_MATERIAL_MATCHES = 32
 
 -- Which side goes up. "Tip Over" goes through all of them.
@@ -66,6 +71,16 @@ local function GetMaterial(): BasePart
     return AllParts:GetPartsHash()[PluginSettings.Info.ImportMaterial.Default].Instance
 end
 
+--- The slider goes up by the same factor everywhere, or all smaller sizes would be in the first bit of it
+local function GetSliderPlace(size: number): number
+    return math.log(size / SLIDER_MIN) / math.log(SLIDER_MAX / SLIDER_MIN)
+end
+local function GetSliderSize(place: number): number
+    local size = SLIDER_MIN * (SLIDER_MAX / SLIDER_MIN) ^ place
+    local step = 10 ^ (math.floor(math.log10(size) + 1e-9) - 1) -- Only the first two digits, such as 120 or 130
+    return math.round(size / step) * step
+end
+
 local function FormatNumber(number: number): string
     return (string.format("%.1f", number):gsub("%.0$", ""))
 end
@@ -73,6 +88,7 @@ end
 local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): Fusion.Child
     local scope = scope:innerScope({
         Button = require(script.Parent.Button),
+        Slider = require(script.Parent.Slider),
         CornerMarks = require(script.Parent.CornerMarks),
         ModelView = require(script.Parent.ModelView),
         SectionHeader = require(script.Parent.SectionHeader),
@@ -138,30 +154,36 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
         local max_volume = Compilers:GetSelectedCompiler():GetMalleability(material.Name)
         if typeof(max_volume) ~= "number" then max_volume = math.huge end
 
-        local specs, floating
+        local pieces: {ModelImport.Piece}, count = {}, math.huge
         local wanted_pieces = max_parts
         for _ = 1, MAX_TRIES do
-            local smallest_side = MIN_SIDE / size
+            local smallest_side = math.max(MIN_SIDE / size, MIN_SIDE_SHARE)
             local key = `{shapes} {wanted_pieces} {smallest_side}`
-            local pieces = pieces_of[key]
-            if not pieces then
-                pieces = source.GetPieces(shapes, wanted_pieces, smallest_side, pause)
-                pieces_of[key] = pieces
+            local new_pieces = pieces_of[key]
+            if not new_pieces then
+                new_pieces = source.GetPieces(shapes, wanted_pieces, smallest_side, pause)
+                pieces_of[key] = new_pieces
             end
-            specs, floating = GetPartSpecs(pieces, SIDES[peek(side)], size, thickness, max_volume, pause)
             pause()
-            if #specs <= max_parts then break end
-            wanted_pieces = math.max(math.floor(wanted_pieces * max_parts / #specs * 0.95), 1)
+            local new_count, least_count = CutParts.CountAll(new_pieces, size, thickness, max_volume)
+            if #new_pieces > 0 and new_count < count then pieces, count = new_pieces, new_count end
+            if new_count <= max_parts or least_count > max_parts * HOPELESS_SHARE then break end
+            wanted_pieces = math.max(math.floor(wanted_pieces * max_parts / new_count * 0.95), 1)
         end
 
-        if #specs == 0 then
+        if #pieces == 0 then
             ShowResult(nil)
             error({ Problem = "Nothing is left of it like this. Try more parts or a larger size." })
+        elseif count > MAX_PARTS then
+            ShowResult(nil)
+            error({ Problem = `Too large: this would take {count} parts, as {material.Name} can't have larger ones. Try thinner plates.` })
         end
+        local specs, floating = GetPartSpecs(pieces, SIDES[peek(side)], size, thickness, max_volume, pause)
         local size_of_side = SIDES[peek(side)]:VectorToWorldSpace(Vector3.new(source.Size.x, source.Size.y, source.Size.z) * size)
         ShowResult({
             Specs = specs,
             Floating = floating,
+            IsOverLimit = #specs > max_parts,
             Material = material,
             Size = Vector3.new(math.abs(size_of_side.X), math.abs(size_of_side.Y), math.abs(size_of_side.Z)),
         })
@@ -248,8 +270,8 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
         }
     end
 
-    local CONTROLS_HEIGHT = THEME.BUTTON_HEIGHT + THEME.HEADER_HEIGHT + THEME.SMALL_BUTTON_HEIGHT * 2 + THEME.ROW_HEIGHT * 4
-        + THEME.LIST_PADDING * 7 + 12 + THEME.WINDOW_PADDING_Y
+    local CONTROLS_HEIGHT = THEME.BUTTON_HEIGHT + THEME.HEADER_HEIGHT + THEME.SMALL_BUTTON_HEIGHT * 3 + THEME.ROW_HEIGHT * 4
+        + THEME.LIST_PADDING * 8 + 12 + THEME.WINDOW_PADDING_Y
 
     local view = scope:New "Frame" {
         Name = "View",
@@ -290,12 +312,19 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
                 Name = "Hint",
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(CAPTION_X, CAPTION_Y),
-                Size = UDim2.new(1, -CAPTION_X * 2, 0, THEME.SMALL_TEXT_SIZE * 2 + 4),
+                Size = UDim2.new(1, -CAPTION_X * 2, 0, THEME.SMALL_TEXT_SIZE * 6),
                 Text = scope:Computed(function(use)
                     local current = use(result)
-                    if not current or current.Floating == 0 then return "" end
-                    local count = current.Floating
-                    return `{count} {if count == 1 then "piece floats" else "pieces float"} beside the rest. More parts can fix that.`
+                    if not current then return "" end
+                    local hints = {}
+                    if current.IsOverLimit then
+                        table.insert(hints, `It takes this many parts, as {current.Material.Name} can't have larger ones.`)
+                    end
+                    if current.Floating > 0 then
+                        local floats = if current.Floating == 1 then "piece floats" else "pieces float"
+                        table.insert(hints, `{current.Floating} {floats} beside the rest. More parts can fix that.`)
+                    end
+                    return table.concat(hints, " ")
                 end),
                 TextWrapped = true,
                 TextSize = THEME.SMALL_TEXT_SIZE,
@@ -397,6 +426,7 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
     end
 
     local shapes = PluginSettings.Values.ImportShapes
+    local size_setting = PluginSettings.Values.ImportSize
     local has_file = scope:Computed(function(use)
         return use(imported) ~= nil
     end)
@@ -461,15 +491,31 @@ local function ImportModelPage(scope: Fusion.Scope<typeof(Fusion)>, props: {}): 
             end)),
             SettingBox("ImportMaxParts", 4),
             SettingBox("ImportSize", 5),
-            SettingBox("ImportThickness", 6),
-            SettingBox("ImportMaterial", 7),
+            scope:Slider {
+                Label = scope:Computed(function(use)
+                    use(size_setting)
+                    local scale = GetNumber("ImportSize", MIN_SIZE, MAX_SIZE) / (tonumber(PluginSettings.Info.ImportSize.Default) :: number)
+                    return `Scale x{(string.format("%.2f", scale):gsub("%.?0+$", ""))}`
+                end),
+                Value = scope:Computed(function(use)
+                    use(size_setting)
+                    return GetSliderPlace(GetNumber("ImportSize", MIN_SIZE, MAX_SIZE))
+                end),
+                OnMoved = function(place: number)
+                    local new_size = tostring(GetSliderSize(place))
+                    if peek(size_setting) ~= new_size then size_setting:set(new_size) end
+                end,
+                LayoutOrder = 6,
+            },
+            SettingBox("ImportThickness", 7),
+            SettingBox("ImportMaterial", 8),
             scope:Button {
                 Label = "Tip Over",
                 Small = true,
                 Disabled = scope:Computed(function(use)
                     return not use(has_file)
                 end),
-                Layout = { LayoutOrder = 8 },
+                Layout = { LayoutOrder = 9 },
                 OnPressed = function()
                     side:set(peek(side) % #SIDES + 1)
                 end,

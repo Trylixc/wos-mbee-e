@@ -28,7 +28,7 @@ A maintained fork of [MBEE](https://create.roblox.com/store/asset/11707735968), 
 - Overlap & Malleability checking
 - Duplicate checking: finds parts left in the place of the one they were duplicated from, and selects them for you
 - Compile history: every build you compile is kept in the place, with a 3D view. Copy, decompile, rename or delete it from there ("History" in the main window)
-- Import Model: rebuilds a 3D model (`.stl` or `.obj`, from Blender or a 3D print site) out of wedges or blocks. You choose the size, the material and how many parts it may take
+- Import Model: rebuilds a 3D model (`.stl` or `.obj`, from Blender or a 3D print site) out of wedges or blocks. You choose the size (type it, or drag the slider), the material and how many parts it may take. No part gets larger than the material allows, so make a model larger here and not with Studio's scale tool. Blocks that would be too large become hollow
 - Create and add custom ("randmat") materials from the universe
 - New parts have the same size and settings as in the game. Change any of them under "Part Defaults" in the settings
 - Select only one kind of part, or everything but that, from the Part Configurer

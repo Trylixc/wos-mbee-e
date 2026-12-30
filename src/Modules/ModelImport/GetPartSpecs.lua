@@ -1,5 +1,6 @@
 -- Turns pieces into the exact place and size of parts
 local CloseGaps = require(script.Parent.CloseGaps)
+local CutParts = require(script.Parent.CutParts)
 local Pieces = require(script.Parent.Pieces)
 local Touching = require(script.Parent.Touching)
 
@@ -12,37 +13,6 @@ local MAX_MOVE = 0.03 -- How far something loose is moved to the rest at most, c
 
 local function ToVector3(v: vector): Vector3
     return Vector3.new(v.x, v.y, v.z)
-end
-
---- Cuts a part until none of it has more volume than `max_volume`. The volume of a wedge counts as that of
---- the block around it, as it does in the game.
-local function AddInParts(specs: {PartSpec}, spec: PartSpec, max_volume: number)
-    local size, cframe = spec.Size, spec.CFrame
-    local volume = size.X * size.Y * size.Z
-    if volume <= max_volume then
-        table.insert(specs, spec)
-    elseif spec.IsWedge then
-        -- A block in the corner, and what is left on both sides of it are wedges again
-        local half = Vector3.new(size.X, size.Y / 2, size.Z / 2)
-        for _, part in {
-            { IsWedge = false, CFrame = cframe * CFrame.new(0, -size.Y / 4, size.Z / 4), Size = half },
-            { IsWedge = true, CFrame = cframe * CFrame.new(0, size.Y / 4, size.Z / 4), Size = half },
-            { IsWedge = true, CFrame = cframe * CFrame.new(0, -size.Y / 4, -size.Z / 4), Size = half },
-        } do
-            AddInParts(specs, part, max_volume)
-        end
-    else
-        local count = math.ceil(volume / max_volume - 1e-6)
-        local longest = math.max(size.X, size.Y, size.Z)
-        local direction = if longest == size.X then Vector3.xAxis elseif longest == size.Y then Vector3.yAxis else Vector3.zAxis
-        for i = 1, count do
-            table.insert(specs, {
-                IsWedge = false,
-                CFrame = cframe * CFrame.new(direction * longest * ((i - 0.5) / count - 0.5)),
-                Size = size - direction * longest * (1 - 1 / count),
-            })
-        end
-    end
 end
 
 --- Without parts that take up exactly the same place as another one, as the game can't load those. Both
@@ -106,16 +76,21 @@ return function(
     local specs: {PartSpec} = {}
     for _, piece in pieces do
         local center = ToVector3(piece.Center) * size
-        local width = if piece.Width then piece.Width * size else thickness
+        local part_size = CutParts.GetSize(piece, size, thickness)
         if piece.Outward then
-            center -= ToVector3(piece.Outward) * width / 2
+            center -= ToVector3(piece.Outward) * part_size.X / 2
         end
         local up, back = ToVector3(piece.Up), ToVector3(piece.Back)
-        AddInParts(specs, {
+        local spec = {
             IsWedge = piece.IsWedge,
             CFrame = rotation * CFrame.fromMatrix(center, up:Cross(back), up, back),
-            Size = Vector3.new(width, piece.Height * size, piece.Length * size),
-        }, max_volume)
+            Size = part_size,
+        }
+        if piece.Width then
+            CutParts.AddSolid(specs, spec, thickness, max_volume)
+        else
+            CutParts.Add(specs, spec, max_volume)
+        end
     end
     local floating = CloseGaps(specs, size * MAX_MOVE, pause)
     return RemoveDuplicates(specs), floating
