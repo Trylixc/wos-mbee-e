@@ -37,6 +37,18 @@ local SettingsWidget = plugin:CreateDockWidgetPluginGui("VersionSelect", DockWid
 SettingsWidget.Title = "Advanced Settings"
 SettingsWidget.Name = Branding.NAME_ABBREVIATION .. "SettingsWidget"
 
+local HistoryWidget = plugin:CreateDockWidgetPluginGui("CompileHistory", DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Float,
+	false,   -- Not open the first time
+	false,  -- After that, it's as it was left
+	350,    -- Default width of the floating window
+	640,    -- Default height of the floating window
+	220,    -- Minimum width of the floating window
+	400     -- Minimum height of the floating window
+	))
+HistoryWidget.Title = "Compile History"
+HistoryWidget.Name = Branding.NAME_ABBREVIATION .. "HistoryWidget"
+
 -- Very widget related thing I figured should go here
 PrimaryWidget:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	plugin:SetSetting("PluginSize", {
@@ -49,4 +61,5 @@ return {
     PrimaryWidget = PrimaryWidget,
     ConfigWidget = ConfigWidget,
     SettingsWidget = SettingsWidget,
+    HistoryWidget = HistoryWidget,
 }

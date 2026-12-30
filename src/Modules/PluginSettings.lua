@@ -196,6 +196,13 @@ local SettingInfo: {SparseSetting} = {
         Default = false,
     },
     {
+        Key = "CompileHistorySize",
+        Name = "Compile History Size", -- 0 turns it off
+        Categories = {"advanced"},
+        Type = "number",
+        Default = "100",
+    },
+    {
         Key = "GetRequiredMaterialsForSelectionOutputMode",
         Name = "Material List Output Mode",
         Categories = {"advanced"},

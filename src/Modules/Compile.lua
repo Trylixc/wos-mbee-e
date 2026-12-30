@@ -1,14 +1,14 @@
 local HttpService = game:GetService("HttpService")
-local ScriptEditorService = game:GetService("ScriptEditorService")
-local Selection = game:GetService("Selection")
 
 local AnchorColor = require(script.Parent.AnchorColor)
 local Compatibility = require(script.Parent.Compatibility)
+local CompileHistory = require(script.Parent.CompileHistory)
 local Compilers = require(script.Parent.Compilers)
 local CreateOutputScript = require(script.Parent.CreateOutputScript)
 local ExtractedUtil = require(script.Parent.ExtractedUtil)
 local FindDuplicates = require(script.Parent.FindDuplicates)
 local Logger = require(script.Parent.Logger)
+local OutputCode = require(script.Parent.OutputCode)
 local Fusion = require(script.Parent.Parent.Packages.fusion)
 local PluginSettings = require(script.Parent.PluginSettings)
 local PrettyFormatByteCount = require(script.Parent.PrettyFormatByteCount)
@@ -30,13 +30,6 @@ local UploadExpireTypes = {
 	["1 week"] = "604800",
 	["1 month"] = "2592000",
 }
-
-function ClearScriptsOfName(name: string)
-	repeat
-		local sc = workspace:FindFirstChild(name)
-		if sc then sc:Destroy() end
-	until not workspace:FindFirstChild(name)
-end
 
 local function generateRandId()
 	-- Max is 64 https://discord.com/channels/616089055532417036/685118583713562647/1296564993679953931
@@ -66,15 +59,16 @@ local function GetSelection()
 end
 
 return function()
+	local build -- For the history
+
 	ExtractedUtil.HistoricEvent("Compile", "Compile Model", function()
 		if peek(PluginSettings.Values.ReplaceCompiles) then
-			ClearScriptsOfName("MBEOutput")
-			ClearScriptsOfName("MBEEEOutput")
+			OutputCode.ClearOld()
 		end
 
 		if peek(PluginSettings.Values.ReplaceUploads) then
-			ClearScriptsOfName("MBEOutput_Upload")
-			ClearScriptsOfName("MBEEEOutput_Upload")
+			OutputCode.ClearScriptsOfName("MBEOutput_Upload")
+			OutputCode.ClearScriptsOfName("MBEEEOutput_Upload")
 		end
 
 		Logger.print("COLLECTING PARTS...")
@@ -145,6 +139,12 @@ return function()
 		local Compilation = HttpService:JSONEncode(encoded)
 
 		local COMPILE_LEN = #Compilation
+		build = {
+			Name = CompileHistory.GetBuildName(SelectionParts),
+			Code = Compilation,
+			PartCount = #SelectionParts,
+			Compiler = compiler.Version,
+		}
 
 		Logger.print("FIXING PARTSHIFT")
 
@@ -193,30 +193,13 @@ return function()
 			return
 		
 		-- Standard offline output
-		elseif COMPILE_LEN <= 200000 then
-			CreateOutputScript(Compilation, "MBEEEOutput", true)
-
-		-- Split offline output for huge compiles
 		else
-			Logger.warn(`COMPILE EXCEEDS 200000 CHARACTERS ({COMPILE_LEN}). AUTOMATICALLY SPLIT INTO MULTIPLE SCRIPTS.`)
-
-			local folder = Instance.new("Folder")
-			folder.Name = "MBEEEOutput_" .. tostring(math.round(tick()))
-			folder.Parent = workspace
-
-			for i=0, math.ceil(COMPILE_LEN / 200000) - 1 do
-				local source = string.sub(Compilation, 1 + 199999 * i, COMPILE_LEN >= (199999 + 199999 * i) and 199999 + 199999 * i or COMPILE_LEN)
-				local OutputScript = CreateOutputScript(source, "Output #" .. i + 1, false)
-                assert(OutputScript, `Failed to create output script #{i}`)
-				OutputScript.Parent = folder
-				if peek(PluginSettings.Values.OpenCompilerScripts) then
-					local success, err = ScriptEditorService:OpenScriptDocumentAsync(OutputScript)
-					if not success then
-						Logger.warn(`Failed to open script document: {err}`)
-					end
-				end
-			end
+			OutputCode.Show(Compilation)
 		end
-
 	end)
+
+	-- Also if the upload failed. After the above, as undoing a compile must not take it out of the history.
+	if build and build.PartCount > 0 then
+		CompileHistory.Add(build)
+	end
 end

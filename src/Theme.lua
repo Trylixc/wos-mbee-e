@@ -118,6 +118,9 @@ function Theme.Set(theme: string)
     end
 end
 
+-- On buttons that delete something
+Theme.DANGER_COLOR = Color3.fromRGB(255, 143, 143)
+
 Theme.font = scope:Value("Jura")
 local function GetWeightVariantFromThemeFont(weight: Enum.FontWeight)
     return function(use)

@@ -14,7 +14,7 @@ return function(content: string, scriptName: string?, open: boolean?): Script?
 		return content
 	end)
 	outputScript.Parent = workspace
-	if open and PluginSettings.Values.OpenCompilerScripts then
+	if open and PluginSettings.Get("OpenCompilerScripts") then
 		local success, err = ScriptEditorService:OpenScriptDocumentAsync(outputScript)
 		if not success then
 			Logger.warn(`Failed to open script document: {err}`)

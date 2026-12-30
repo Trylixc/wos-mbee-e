@@ -18,17 +18,17 @@ local compilerSettings = {
 	ShowTODO = false,
 }
 
-function ModernDecompile(content): (Model?, string?)
+function ModernDecompile(content: string, name: string?, compiler: any?): (Model?, string?)
 	local model
 	local success, err = ExtractedUtil.HistoricEvent("Decompile", "Decompile Model", function()
 		if content:sub(1, 4) == "http" then
 			content = HttpRbxApiService:GetAsync(content)
 		end
 
-		local instances, saveData = Compilers:GetSelectedCompiler():Decompile(content, compilerSettings)
+		local instances, saveData = (compiler or Compilers:GetSelectedCompiler()):Decompile(content, compilerSettings)
 
 		model = Instance.new("Model")
-		model.Name = "Decompilation"
+		model.Name = name or "Decompilation"
 
 		for _, instance in instances do
 			instance.Parent = model
@@ -67,7 +67,7 @@ function ModernDecompile(content): (Model?, string?)
 	return nil, err
 end
 
-function ClassicDecompile(content)
+function ClassicDecompile(content: string): Model
 	if content:sub(1, 4) == "http" then
 		content = HttpService:GetAsync(content)
 	end
@@ -94,24 +94,30 @@ function ClassicDecompile(content)
 	container_model.Parent = workspace
 
 	Selection:Set({container_model})
+	return container_model
 end
 
-return function(save_string: string)
+--- Returns the model, or nil if the code can't be read. It's decompiled with the selected compiler,
+--- unless another is given.
+return function(save_string: string, name: string?, compiler: any?): Model?
 	Logger.print("DECOMPILE STARTED")
 
-	local model = ModernDecompile(save_string)
+	local model = ModernDecompile(save_string, name, compiler)
 
 	if model then
 		Logger.print("DECOMPILE SUCCESS")
 	else
 		Logger.print("MODERN DECOMPILE FAILED, TRYING CLASSIC DECOMPILER")
 
-		local ok, _ = xpcall(ClassicDecompile :: any, function(err)
+		local ok, classic_model = xpcall(ClassicDecompile :: any, function(err)
 			Logger.warn("CLASSIC DECOMPILE FAILED WITH ERROR", err, debug.traceback())
 		end, save_string)
 
 		if ok then
 			Logger.print("CLASSIC DECOMPILE SUCCEEDED")
+			model = classic_model
 		end
 	end
+
+	return model
 end

@@ -27,6 +27,7 @@ A maintained fork of [MBEE](https://create.roblox.com/store/asset/11707735968), 
 - Ignores non-wos parts by default, it won't accidentally compile random parts like Handles in rigs
 - Overlap & Malleability checking
 - Duplicate checking: finds parts left in the place of the one they were duplicated from, and selects them for you
+- Compile history: every build you compile is kept in the place, with a 3D view. Copy, decompile, rename or delete it from there ("History" in the main window)
 - Create and add custom ("randmat") materials from the universe
 - New parts have the same size and settings as in the game. Change any of them under "Part Defaults" in the settings
 - Select only one kind of part, or everything but that, from the Part Configurer

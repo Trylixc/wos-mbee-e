@@ -41,6 +41,7 @@ local scope = Fusion.scoped(Fusion, {
 	Backdrop = require(Components.Backdrop),
 	ChoiceDialog = require(Components.ChoiceDialog),
 	PartDefaultsPage = require(Components.PartDefaultsPage),
+	CompileHistoryPage = require(Components.CompileHistoryPage),
 	UIListLayout = require(Components.UIListLayout),
 })
 local peek = Fusion.peek
@@ -60,12 +61,13 @@ local UITemplates, UIElements, Colors; do
 	UIElements = m.UIElements
 	Colors = m.Colors
 end
-local PrimaryWidget, ConfigWidget, SettingsWidget
+local PrimaryWidget, ConfigWidget, SettingsWidget, HistoryWidget
 do
 	local Widgets = require(script.Widgets)
 	PrimaryWidget = Widgets.PrimaryWidget
 	ConfigWidget = Widgets.ConfigWidget
 	SettingsWidget = Widgets.SettingsWidget
+	HistoryWidget = Widgets.HistoryWidget
 end
 local CustomMaterialsModule = require(CustomModules.CustomMaterials)
 local CompilersModule = require(CustomModules.Compilers)
@@ -373,7 +375,18 @@ local BG = scope:ScrollingFrame {
 		CreateDuplicatesButton(17),
 		-- Removed because it doesn't seem to do anything
 		-- AutomaticIndividualLabeledSetting("ModelOffset", 20),
-		scope:SectionHeader { Text = "Compile", LayoutOrder = 21 },
+		scope:SectionHeader {
+			Text = "Compile",
+			LayoutOrder = 21,
+			Links = {
+				{
+					Text = "History",
+					OnPressed = function()
+						HistoryWidget.Enabled = not HistoryWidget.Enabled
+					end,
+				},
+			},
+		},
 		-- Material Cost Button
 		scope:Button {
 			Label = material_cost_label,
@@ -481,6 +494,13 @@ local BG = scope:ScrollingFrame {
 	}
 } :: ScrollingFrame
 
+
+scope:Backdrop { Parent = HistoryWidget }
+scope:Container {
+	Parent = HistoryWidget,
+	BackgroundTransparency = 1,
+	[Children] = scope:CompileHistoryPage { Widget = HistoryWidget },
+}
 
 ----==== These functions are connected to buttons in the settings menu ====----
 local compiler_dialog_open = scope:Value(false)
