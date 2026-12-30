@@ -332,26 +332,32 @@ return function(mesh: ReadMesh.Mesh, pause: ()->()): Plates
         local right = vector.normalize(vector.cross(up, side))
         local back = vector.cross(right, up)
 
-        local low, high, volume = vector.one * math.huge, vector.one * -math.huge, 0
+        local low, high = vector.one * math.huge, vector.one * -math.huge
         for _, triangle in triangles do
-            local i = triangle * 3
-            local a, b, c = GetPoint(corners[i - 2]), GetPoint(corners[i - 1]), GetPoint(corners[i])
-            volume += vector.dot(a, vector.cross(b, c)) / 6
-            for _, point in { a, b, c } do
+            for i = triangle * 3 - 2, triangle * 3 do
+                local point = GetPoint(corners[i])
                 local place = vector.create(vector.dot(point, right), vector.dot(point, up), vector.dot(point, back))
                 low, high = vector.min(low, place), vector.max(high, place)
             end
         end
-        local size = high - low
+        local size, middle = high - low, (low + high) / 2
+        local center = right * middle.x + up * middle.y + back * middle.z
+
+        -- Measured from its own center: from anywhere else, something with a hole in it can have any volume
+        local volume = 0
+        for _, triangle in triangles do
+            local i = triangle * 3
+            local a, b, c = GetPoint(corners[i - 2]) - center, GetPoint(corners[i - 1]) - center, GetPoint(corners[i]) - center
+            volume += vector.dot(a, vector.cross(b, c)) / 6
+        end
         local box_volume = size.x * size.y * size.z
         if box_volume <= 0 or math.abs(volume / box_volume - 1) > BOX_TOLERANCE then return nil end
 
-        local middle = (low + high) / 2
         return {
             Area = area,
             Piece = {
                 IsWedge = false,
-                Center = right * middle.x + up * middle.y + back * middle.z,
+                Center = center,
                 Up = up, Back = back,
                 Height = size.y, Length = size.z, Width = size.x,
             },
